@@ -67,10 +67,24 @@ export async function requestAiCompletion(
       );
     }
 
-    const data = await response.json() as {
-      choices?: { message?: { content?: unknown } }[];
-    };
-    return parseAiContent(data.choices?.[0]?.message?.content);
+    let data: { choices?: { message?: { content?: unknown } }[] };
+    try {
+      data = await response.json() as { choices?: { message?: { content?: unknown } }[] };
+    } catch {
+      throw Object.assign(
+        new Error("AI provider returned an unreadable response."),
+        { status: 502 },
+      );
+    }
+
+    try {
+      return parseAiContent(data.choices?.[0]?.message?.content);
+    } catch {
+      throw Object.assign(
+        new Error("AI provider returned an invalid response. Please try again later."),
+        { status: 502 },
+      );
+    }
   } catch (error) {
     if (error instanceof Error && error.name === "AbortError") {
       throw Object.assign(
@@ -78,7 +92,11 @@ export async function requestAiCompletion(
         { status: 504 },
       );
     }
-    throw error;
+    if (error && typeof error === "object" && "status" in error) throw error;
+    throw Object.assign(
+      new Error("Could not connect to the AI provider. Please try again later."),
+      { status: 502 },
+    );
   } finally {
     clearTimeout(timer);
   }
