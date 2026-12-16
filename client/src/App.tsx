@@ -177,8 +177,8 @@ export default function App() {
           className="logo"
           type="button"
           onClick={() => {
+            signOut();
             setAdmin(false);
-            setError("");
           }}
           aria-label="SmartDesk AI customer home"
         >
@@ -190,8 +190,8 @@ export default function App() {
             type="button"
             aria-current={!admin ? "page" : undefined}
             onClick={() => {
+              signOut();
               setAdmin(false);
-              setError("");
             }}
           >
             Customer
