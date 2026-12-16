@@ -138,7 +138,7 @@ app.use((
   if (error instanceof SyntaxError || (error as Error & { type?: string }).type === "entity.parse.failed") {
     return res.status(400).json({ message: "Malformed JSON request." });
   }
-  if (error.status && error.status < 500) {
+  if (error.status && error.status >= 400 && error.status <= 599) {
     return res.status(error.status).json({ message: error.message });
   }
   console.error("Request failed:", error.message);
