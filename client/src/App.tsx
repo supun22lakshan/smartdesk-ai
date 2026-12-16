@@ -33,6 +33,7 @@ export default function App() {
   const [customerBusy, setCustomerBusy] = useState(false);
   const [adminBusy, setAdminBusy] = useState(false);
   const [updatingId, setUpdatingId] = useState("");
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<Inquiry | null>(null);
   const [form, setForm] = useState({ name: "", email: "", message: "" });
@@ -106,6 +107,29 @@ export default function App() {
     }
   }
 
+  async function refreshInquiries(authToken: string) {
+    setRefreshing(true);
+    setError("");
+
+    try {
+      const response = await fetch(`${API}/inquiries`, {
+        headers: { Authorization: `Bearer ${authToken}` },
+      });
+      const data = await readJson<{ inquiries: Inquiry[] }>(response);
+      if (response.status === 401) {
+        setToken("");
+        setItems([]);
+        throw new Error("Your admin session has expired. Please sign in again.");
+      }
+      if (!response.ok) throw new Error(data.message || "Unable to refresh inquiries.");
+      setItems(data.inquiries);
+    } catch (requestError) {
+      setError(errorMessage(requestError, "Unable to refresh inquiries."));
+    } finally {
+      setRefreshing(false);
+    }
+  }
+
   async function updateStatus(id: string, status: Status) {
     setError("");
     setUpdatingId(id);
@@ -120,6 +144,11 @@ export default function App() {
         body: JSON.stringify({ status }),
       });
       const data = await readJson<{ inquiry: Inquiry }>(response);
+      if (response.status === 401) {
+        setToken("");
+        setItems([]);
+        throw new Error("Your admin session has expired. Please sign in again.");
+      }
       if (!response.ok) throw new Error(data.message || "Status update failed.");
 
       setItems((previous) =>
@@ -322,7 +351,12 @@ export default function App() {
                     <label>OVERVIEW</label>
                     <h2 id="workspace-title">Inquiry workspace</h2>
                   </div>
-                  <button type="button" onClick={signOut}>Sign out</button>
+                  <div className="admin-actions">
+                    <button type="button" onClick={() => void refreshInquiries(token)} disabled={refreshing}>
+                      {refreshing ? "Refreshing..." : "↻ Refresh"}
+                    </button>
+                    <button type="button" onClick={signOut}>Sign out</button>
+                  </div>
                 </div>
 
                 <div className="stats" aria-label="Inquiry status summary">
