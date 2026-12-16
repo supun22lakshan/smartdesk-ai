@@ -56,10 +56,10 @@ The configured endpoint is `https://api.mwapi.dev/v1/chat/completions` and the c
 
 ## Assignment completion checklist
 - [x] React customer interface and admin workspace foundation.
-- [x] Inquiry persistence model, category/status filtering and status updates.
+- [x] Inquiry persistence model, searchable admin list, category/status filtering and status updates.
 - [x] Server-side AI adapter with strict output validation and timeout.
 - [x] Quota-conscious single-call design and request rate limiting.
-- [x] Automated AI response parser tests.
+- [x] Automated AI response parser and provider-failure tests.
 - [ ] Full database-backed integration tests.
 - [ ] Controlled MWAPI live verification (only with approval).
 - [ ] Deployment, demo recording and final report.
