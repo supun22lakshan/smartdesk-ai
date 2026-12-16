@@ -48,6 +48,10 @@ Import the same repository and select `react-rebuild`. Set the project root dire
 ## AI gateway compatibility
 The configured endpoint is `https://api.mwapi.dev/v1/chat/completions` and the configured model is `gpt-6.1-sol`. The adapter currently expects an OpenAI-compatible Chat Completions response with `choices[0].message.content` containing JSON keys `category` and `response`. Confirm compatibility with a controlled live request before recording the AI demo. Do not run repeated tests: the assignment's API credit is limited.
 
+## Assignment documents
+- `docs/assignment-report.md` — technical report draft with verification boundaries.
+- `docs/demo-recording-checklist.md` — safe final demo recording sequence.
+
 ## Assignment completion checklist
 - [x] React customer interface and admin workspace foundation.
 - [x] Inquiry persistence model, category/status filtering and status updates.
