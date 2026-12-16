@@ -1,1 +1,142 @@
-import express from "express";import cors from "cors";import helmet from "helmet";import rateLimit from "express-rate-limit";import bcrypt from "bcryptjs";import jwt from "jsonwebtoken";import mongoose from "mongoose";import {z} from "zod";import {env} from "./config.js";import {Inquiry,statuses} from "./models.js";import {askAi} from "./ai.js";export const app=express();app.disable("x-powered-by");app.use(helmet());app.use(cors({origin:env.CLIENT_ORIGIN,methods:["GET","POST","PATCH"],allowedHeaders:["Content-Type","Authorization"]}));app.use(express.json({limit:"20kb"}));const publicLimit=rateLimit({windowMs:900000,limit:20,standardHeaders:"draft-7",legacyHeaders:false});const authLimit=rateLimit({windowMs:900000,limit:10,standardHeaders:"draft-7",legacyHeaders:false});const asyncRoute=(fn:(req:express.Request,res:express.Response)=>Promise<unknown>)=>(req:express.Request,res:express.Response,next:express.NextFunction)=>{Promise.resolve(fn(req,res)).catch(next)};function protect(req:express.Request,res:express.Response,next:express.NextFunction){const header=req.headers.authorization;try{if(!header?.startsWith("Bearer "))throw Error();jwt.verify(header.slice(7),env.JWT_SECRET);next()}catch{return res.status(401).json({message:"Authentication required or session expired."})}}app.get("/api/health",(_req,res)=>res.json({status:"ok",database:mongoose.connection.readyState===1?"connected":"disconnected"}));app.post("/api/auth/login",authLimit,asyncRoute(async(req,res)=>{const input=z.object({email:z.string().email().max(254),password:z.string().min(1).max(200)}).parse(req.body);const ok=input.email.toLowerCase()===env.ADMIN_EMAIL.toLowerCase()&&await bcrypt.compare(input.password,await bcrypt.hash(env.ADMIN_PASSWORD,10));if(!ok)return res.status(401).json({message:"Invalid email or password."});return res.json({token:jwt.sign({email:env.ADMIN_EMAIL},env.JWT_SECRET,{expiresIn:"8h",issuer:"smartdesk-ai"})})}));app.post("/api/inquiries",publicLimit,asyncRoute(async(req,res)=>{const input=z.object({name:z.string().trim().min(2).max(80),email:z.string().trim().email().max(254),message:z.string().trim().min(10).max(3000)}).parse(req.body);const ai=await askAi(input.message);const inquiry=await Inquiry.create({...input,email:input.email.toLowerCase(),category:ai.category,aiResponse:ai.response,status:"Open",source:"ai"});return res.status(201).json({inquiry})}));app.get("/api/inquiries",protect,asyncRoute(async(_req,res)=>{const inquiries=await Inquiry.find().sort({createdAt:-1}).limit(200).lean();return res.json({inquiries})}));app.patch("/api/inquiries/:id/status",protect,asyncRoute(async(req,res)=>{const {status}=z.object({status:z.enum(statuses)}).parse(req.body);if(!mongoose.isValidObjectId(req.params.id))return res.status(400).json({message:"Invalid inquiry ID."});const inquiry=await Inquiry.findByIdAndUpdate(req.params.id,{status},{new:true,runValidators:true});if(!inquiry)return res.status(404).json({message:"Inquiry not found."});return res.json({inquiry})}));app.use((_req,res)=>res.status(404).json({message:"Route not found."}));app.use((error:Error&{status?:number},_req:express.Request,res:express.Response,_next:express.NextFunction)=>{console.error(error);if(error.name==="ZodError")return res.status(400).json({message:"Invalid request data."});return res.status(error.status||500).json({message:error.status?error.message:"Unexpected server error."})});
+import express from "express";
+import cors from "cors";
+import helmet from "helmet";
+import rateLimit from "express-rate-limit";
+import bcrypt from "bcryptjs";
+import jwt, { type JwtPayload } from "jsonwebtoken";
+import mongoose from "mongoose";
+import { z } from "zod";
+import { env } from "./config.js";
+import { Inquiry, statuses } from "./models.js";
+import { askAi } from "./ai.js";
+
+export const app = express();
+app.disable("x-powered-by");
+app.use(helmet());
+app.use(cors({
+  origin: env.CLIENT_ORIGIN,
+  methods: ["GET", "POST", "PATCH"],
+  allowedHeaders: ["Content-Type", "Authorization"],
+}));
+app.use(express.json({ limit: "20kb" }));
+
+const publicLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: { message: "Too many inquiries from this network. Please try again later." },
+});
+const authLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+});
+const adminPasswordHash = bcrypt.hashSync(env.ADMIN_PASSWORD, 12);
+
+const asyncRoute = (
+  fn: (req: express.Request, res: express.Response) => Promise<unknown>,
+) => (req: express.Request, res: express.Response, next: express.NextFunction) => {
+  Promise.resolve(fn(req, res)).catch(next);
+};
+
+function protect(req: express.Request, res: express.Response, next: express.NextFunction) {
+  const header = req.headers.authorization;
+  try {
+    if (!header?.startsWith("Bearer ")) throw new Error("Missing bearer token");
+    const payload = jwt.verify(header.slice(7), env.JWT_SECRET, {
+      issuer: "smartdesk-ai",
+    }) as JwtPayload;
+    if (payload.email !== env.ADMIN_EMAIL) throw new Error("Invalid admin token");
+    next();
+  } catch {
+    return res.status(401).json({ message: "Authentication required or session expired." });
+  }
+}
+
+app.get("/api/health", (_req, res) => res.json({
+  status: "ok",
+  database: mongoose.connection.readyState === 1 ? "connected" : "disconnected",
+}));
+
+app.post("/api/auth/login", authLimit, asyncRoute(async (req, res) => {
+  const input = z.object({
+    email: z.string().email().max(254),
+    password: z.string().min(1).max(200),
+  }).parse(req.body);
+
+  const validEmail = input.email.toLowerCase() === env.ADMIN_EMAIL.toLowerCase();
+  const validPassword = await bcrypt.compare(input.password, adminPasswordHash);
+  if (!validEmail || !validPassword) {
+    return res.status(401).json({ message: "Invalid email or password." });
+  }
+
+  const token = jwt.sign(
+    { email: env.ADMIN_EMAIL },
+    env.JWT_SECRET,
+    { expiresIn: "8h", issuer: "smartdesk-ai", subject: "admin" },
+  );
+  return res.json({ token });
+}));
+
+app.post("/api/inquiries", publicLimit, asyncRoute(async (req, res) => {
+  const input = z.object({
+    name: z.string().trim().min(2).max(80),
+    email: z.string().trim().email().max(254),
+    message: z.string().trim().min(10).max(3000),
+  }).parse(req.body);
+
+  // One provider request per valid inquiry. Never fabricate an AI response on failure.
+  const ai = await askAi(input.message);
+  const inquiry = await Inquiry.create({
+    ...input,
+    email: input.email.toLowerCase(),
+    category: ai.category,
+    aiResponse: ai.response,
+    status: "Open",
+    source: "ai",
+  });
+  return res.status(201).json({ inquiry });
+}));
+
+app.get("/api/inquiries", protect, asyncRoute(async (_req, res) => {
+  const inquiries = await Inquiry.find().sort({ createdAt: -1 }).limit(200).lean();
+  return res.json({ inquiries });
+}));
+
+app.patch("/api/inquiries/:id/status", protect, asyncRoute(async (req, res) => {
+  const { status } = z.object({ status: z.enum(statuses) }).parse(req.body);
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ message: "Invalid inquiry ID." });
+  }
+
+  const inquiry = await Inquiry.findByIdAndUpdate(
+    req.params.id,
+    { status },
+    { new: true, runValidators: true },
+  );
+  if (!inquiry) return res.status(404).json({ message: "Inquiry not found." });
+  return res.json({ inquiry });
+}));
+
+app.use((_req, res) => res.status(404).json({ message: "Route not found." }));
+
+app.use((
+  error: Error & { status?: number },
+  _req: express.Request,
+  res: express.Response,
+  _next: express.NextFunction,
+) => {
+  if (error.name === "ZodError") {
+    return res.status(400).json({ message: "Invalid request data." });
+  }
+  if (error instanceof SyntaxError) {
+    return res.status(400).json({ message: "Malformed JSON request." });
+  }
+  if (error.status && error.status < 500) {
+    return res.status(error.status).json({ message: error.message });
+  }
+  console.error("Request failed:", error.message);
+  return res.status(500).json({ message: "Unexpected server error. Please try again." });
+});
