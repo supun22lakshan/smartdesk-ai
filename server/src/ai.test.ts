@@ -41,6 +41,10 @@ test("rejects malformed or incomplete provider output", () => {
     () => parseAiContent(JSON.stringify({ category: "Support", response: " " })),
     /invalid response format/i,
   );
+  assert.throws(
+    () => parseAiContent(JSON.stringify({ category: "Support", response: "We can help.", debug: "unexpected" })),
+    /invalid response format/i,
+  );
 });
 
 test("trims and caps the stored AI response", () => {
