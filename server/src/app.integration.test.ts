@@ -98,6 +98,16 @@ test("persists AI inquiries and protects the admin review workflow", async () =>
     });
     assert.equal(stored?.status, "Resolved");
     assert.equal(stored?.aiResponse, "We can help you investigate this issue.");
+
+    // A disconnected database must fail before contacting the paid AI provider.
+    await mongoose.disconnect();
+    const unavailable = await request(app).post("/api/inquiries").send({
+      name: "Test Customer",
+      email: "customer@example.test",
+      message: "Please check my order status.",
+    });
+    assert.equal(unavailable.status, 503);
+    assert.equal(aiCalls, 1);
   } finally {
     globalThis.fetch = originalFetch;
     await mongoose.disconnect();
