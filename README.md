@@ -5,31 +5,41 @@ AI-powered customer inquiry assistant built with React, Vite, TypeScript, Expres
 ## Architecture
 - `client/`: responsive React customer portal and admin workspace.
 - `server/`: Express API, AI orchestration, validation, authentication and persistence.
-- MongoDB stores customer details, inquiry, AI response, category, status and timestamps.
+- MongoDB stores customer details, inquiry, AI response, category, status, source and timestamps.
 
 ## Requirements
-Node.js 20+, npm 10+, MongoDB, MWAPI API key supplied for the assignment (model: `gpt-6.1-sol`).
+Node.js 20+, npm 10+, MongoDB, and the MWAPI API key supplied for the assignment.
 
 ## Run locally
-1. Install: `npm install`
+1. Install dependencies from the repository root: `npm install`.
 2. Copy `.env.example` to `server/.env`.
-3. Configure MongoDB, a JWT secret (32+ characters), admin email/password (12+ characters), AI API key. The configured model defaults to `gpt-6.1-sol`.
-4. Run both apps: `npm run dev`
+3. Set MongoDB connection, a random JWT secret (32+ characters), admin email/password (12+ characters), and the supplied AI key in `server/.env`.
+4. Start both apps with `npm run dev`.
 5. Frontend: http://localhost:5173 ; API health: http://localhost:5000/api/health
-6. Production build: `npm run build`
+6. Production build: `npm run build`.
+7. Run automated tests: `npm test`.
+
+Never commit `server/.env`, API keys, database credentials or production secrets.
 
 ## API
-- `GET /api/health` — health check
-- `POST /api/auth/login` — admin login (rate limited)
-- `POST /api/inquiries` — AI classify, respond and persist (rate limited)
-- `GET /api/inquiries` — admin JWT protected inquiry list
-- `PATCH /api/inquiries/:id/status` — admin JWT protected status update
+- `GET /api/health` — API and database health.
+- `POST /api/auth/login` — admin login (rate limited).
+- `POST /api/inquiries` — one AI classification/response request followed by MongoDB persistence.
+- `GET /api/inquiries` — admin JWT-protected inquiry list.
+- `PATCH /api/inquiries/:id/status` — admin JWT-protected status update.
 
-## Security
-Zod validates input; Helmet sets security headers; CORS is restricted to the configured client origin; public endpoints are rate limited; admin endpoints require an expiring JWT; AI credentials stay on the server and are never exposed to Vite. AI output is never fabricated when the provider is unavailable.
+## Security and quota controls
+Zod validates input; Helmet sets security headers; CORS is restricted to the configured client origin; inquiry submissions are rate limited to five per 15 minutes per IP; admin login is rate limited; admin routes require an eight-hour signed JWT. AI credentials stay on the server and are never exposed to Vite. The AI adapter makes one provider request per valid inquiry, limits generated output, applies a timeout, and does not fabricate responses when the provider is unavailable. Sample records must be clearly labelled and must never be presented as live AI results.
 
-## AI compatibility
-The adapter expects an OpenAI-compatible chat-completions response at the configured `AI_API_URL`, with `choices[0].message.content` containing JSON keys `category` and `response`. The configured base URL is `https://api.mwapi.dev/v1` and the chat-completions endpoint is `https://api.mwapi.dev/v1/chat/completions`. The configured model is `gpt-6.1-sol`. Confirm the gateway's current request/response compatibility with a controlled test before recording the live demo.
+## AI gateway compatibility
+The configured endpoint is `https://api.mwapi.dev/v1/chat/completions` and the configured model is `gpt-6.1-sol`. The adapter currently expects an OpenAI-compatible Chat Completions response with `choices[0].message.content` containing JSON keys `category` and `response`. Confirm compatibility with a controlled live request before recording the AI demo. Do not run repeated tests: the assignment's API credit is limited.
 
-## Status
-React/Express rebuild is under active implementation on `react-rebuild`. Live provider verification, full automated integration tests, deployment and demo recording remain to be completed and must not be represented as verified until tested.
+## Assignment completion checklist
+- [x] React customer interface and admin workspace foundation.
+- [x] Inquiry persistence model, category/status filtering and status updates.
+- [x] Server-side AI adapter with strict output validation and timeout.
+- [x] Quota-conscious single-call design and request rate limiting.
+- [x] Automated AI response parser tests.
+- [ ] Full database-backed integration tests.
+- [ ] Controlled MWAPI live verification (only with approval).
+- [ ] Deployment, demo recording and final report.
