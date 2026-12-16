@@ -1,39 +1,7 @@
 import { env } from "./config.js";
 import { categories } from "./models.js";
-
-type AiResult = { category: (typeof categories)[number]; response: string };
-
-export function parseAiContent(raw: unknown): AiResult {
-  if (typeof raw !== "string" || raw.trim().length === 0) {
-    throw new Error("AI provider returned an empty response.");
-  }
-
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    throw new Error("AI provider returned invalid JSON.");
-  }
-
-  if (!parsed || typeof parsed !== "object") {
-    throw new Error("AI provider returned an invalid response format.");
-  }
-
-  const value = parsed as Record<string, unknown>;
-  if (
-    typeof value.category !== "string" ||
-    !categories.includes(value.category as (typeof categories)[number]) ||
-    typeof value.response !== "string" ||
-    value.response.trim().length < 3
-  ) {
-    throw new Error("AI provider returned an invalid response format.");
-  }
-
-  return {
-    category: value.category as (typeof categories)[number],
-    response: value.response.trim().slice(0, 1200),
-  };
-}
+import { parseAiContent, type AiResult } from "./ai-parser.js";
+export { parseAiContent } from "./ai-parser.js";
 
 export async function askAi(message: string): Promise<AiResult> {
   if (!env.AI_API_KEY || !env.AI_MODEL) {
