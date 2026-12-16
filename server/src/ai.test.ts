@@ -129,3 +129,26 @@ test("maps provider timeouts to a gateway timeout", async () => {
     (error: Error & { status?: number }) => error.status === 504,
   );
 });
+
+
+test("maps provider network failures to a gateway error without retrying", async () => {
+  let calls = 0;
+  await assert.rejects(
+    requestAiCompletion("Help", config, async () => {
+      calls += 1;
+      throw new TypeError("network unavailable");
+    }),
+    (error: Error & { status?: number }) => error.status === 502,
+  );
+  assert.equal(calls, 1);
+});
+
+test("maps unreadable provider JSON to a gateway error", async () => {
+  await assert.rejects(
+    requestAiCompletion("Help", config, async () => new Response("not-json", {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    })),
+    (error: Error & { status?: number }) => error.status === 502,
+  );
+});
