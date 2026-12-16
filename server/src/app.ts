@@ -91,6 +91,11 @@ app.post("/api/auth/login", authLimit, asyncRoute(async (req, res) => {
 app.post("/api/inquiries", publicLimit, asyncRoute(async (req, res) => {
   const input = inquiryInputSchema.parse(req.body);
 
+  // Avoid spending AI quota when MongoDB is already unavailable.
+  if (mongoose.connection.readyState !== 1) {
+    return res.status(503).json({ message: "The inquiry service is temporarily unavailable. Please try again shortly." });
+  }
+
   // One provider request per valid inquiry. Never fabricate an AI response on failure.
   const ai = await askAi(input.message);
   const inquiry = await Inquiry.create({
