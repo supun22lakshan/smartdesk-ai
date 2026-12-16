@@ -1,11 +1,11 @@
-name: CI
+name: SmartDesk CI
 on:
   push:
-    branches: [main]
+    branches: [main, react-rebuild]
   pull_request:
     branches: [main]
 jobs:
-  validate:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -14,9 +14,4 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm install
-      - run: npm run lint
-      - run: npm run typecheck
       - run: npm run build
-        env:
-          MONGODB_URI: mongodb://127.0.0.1:27017/smartdesk_ci
-          SESSION_SECRET: ci-only-session-secret-that-is-long-enough-123

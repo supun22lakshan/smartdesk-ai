@@ -1,33 +1,35 @@
-# SMARTDESK AI
+# SmartDesk AI
 
-AI-powered customer inquiry assistant built with **Next.js App Router**, **TypeScript**, **Tailwind CSS**, **MongoDB/Mongoose**, and an OpenAI-compatible AI gateway.
+AI-powered customer inquiry assistant built with React, Vite, TypeScript, Express, MongoDB and the MWAPI AI gateway.
 
-## Features
-- Responsive customer inquiry interface.
-- One AI request returns a concise response and exactly one category: Sales, Support, General, or Complaint.
-- Successful AI responses are saved with status and timestamps.
-- Admin sign-in, category/status/source filters, and status updates.
-- Sample records are clearly distinguished from real AI-generated inquiries.
-- Server-only API credentials, validation, timeout handling, and safe error messages.
+## Architecture
+- `client/`: responsive React customer portal and admin workspace.
+- `server/`: Express API, AI orchestration, validation, authentication and persistence.
+- MongoDB stores customer details, inquiry, AI response, category, status and timestamps.
 
 ## Requirements
-Node.js 20.9+, npm, MongoDB, and an AI gateway key plus the exact model name enabled for your account.
+Node.js 20+, npm 10+, MongoDB, MWAPI credentials and the exact model identifier supplied for the assignment.
 
-## Local setup
-1. Clone this repository and run `npm install`.
-2. Copy `.env.example` to `.env.local`.
-3. Set `MONGODB_URI`, `AI_API_KEY`, `AI_MODEL`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and a random `SESSION_SECRET` of at least 32 characters.
-4. Confirm the gateway's exact chat-completions endpoint and authentication scheme. Defaults use `https://api.mwapi.dev/v1/chat/completions` with Bearer authentication; adjust `AI_CHAT_COMPLETIONS_PATH` if the provider specifies another route.
-5. Run `npm run dev`, then open http://localhost:3000. Admin page: /admin.
+## Run locally
+1. Install: `npm install`
+2. Copy `.env.example` to `server/.env`.
+3. Configure MongoDB, a JWT secret (32+ characters), admin email/password (12+ characters), AI API key and AI model.
+4. Run both apps: `npm run dev`
+5. Frontend: http://localhost:5173 ; API health: http://localhost:5000/api/health
+6. Production build: `npm run build`
 
-## Sample data
-Run `npm run seed` to insert clearly marked sample inquiries. Existing sample records are not duplicated.
-
-## Checks
-`npm run lint` · `npm run typecheck` · `npm run build`
+## API
+- `GET /api/health` — health check
+- `POST /api/auth/login` — admin login (rate limited)
+- `POST /api/inquiries` — AI classify, respond and persist (rate limited)
+- `GET /api/inquiries` — admin JWT protected inquiry list
+- `PATCH /api/inquiries/:id/status` — admin JWT protected status update
 
 ## Security
-Never commit `.env.local`, API keys, database credentials, or customer secrets. The AI key is used only by server-side code. Configure strong admin credentials and a unique session secret before deployment. Add persistent rate limiting and production-grade admin account management before public production use.
+Zod validates input; Helmet sets security headers; CORS is restricted to the configured client origin; public endpoints are rate limited; admin endpoints require an expiring JWT; AI credentials stay on the server and are never exposed to Vite. AI output is never fabricated when the provider is unavailable.
 
-## Integration note
-The AI gateway model name and request compatibility must be confirmed before live testing. If the provider is unavailable or returns invalid output, the application shows an error and does not save a fabricated AI reply.
+## AI compatibility
+The adapter expects an OpenAI-compatible chat-completions response at the configured `AI_API_URL`, with `choices[0].message.content` containing JSON keys `category` and `response`. Verify the exact MWAPI endpoint, model ID and supported JSON response mode against the assignment documentation before enabling live requests.
+
+## Status
+React/Express rebuild is under active implementation on `react-rebuild`. Live provider verification, full automated integration tests, deployment and demo recording remain to be completed and must not be represented as verified until tested.
