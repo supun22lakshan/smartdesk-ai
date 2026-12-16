@@ -9,6 +9,7 @@ import { z } from "zod";
 import { env } from "./config.js";
 import { Inquiry, statuses } from "./models.js";
 import { askAi } from "./ai.js";
+import { adminLoginSchema, inquiryInputSchema, statusInputSchema } from "./validation.js";
 
 export const app = express();
 app.disable("x-powered-by");
@@ -61,10 +62,7 @@ app.get("/api/health", (_req, res) => res.json({
 }));
 
 app.post("/api/auth/login", authLimit, asyncRoute(async (req, res) => {
-  const input = z.object({
-    email: z.string().email().max(254),
-    password: z.string().min(1).max(200),
-  }).parse(req.body);
+  const input = adminLoginSchema.parse(req.body);
 
   const validEmail = input.email.toLowerCase() === env.ADMIN_EMAIL.toLowerCase();
   const validPassword = await bcrypt.compare(input.password, adminPasswordHash);
@@ -81,11 +79,7 @@ app.post("/api/auth/login", authLimit, asyncRoute(async (req, res) => {
 }));
 
 app.post("/api/inquiries", publicLimit, asyncRoute(async (req, res) => {
-  const input = z.object({
-    name: z.string().trim().min(2).max(80),
-    email: z.string().trim().email().max(254),
-    message: z.string().trim().min(10).max(3000),
-  }).parse(req.body);
+  const input = inquiryInputSchema.parse(req.body);
 
   // One provider request per valid inquiry. Never fabricate an AI response on failure.
   const ai = await askAi(input.message);
@@ -106,7 +100,7 @@ app.get("/api/inquiries", protect, asyncRoute(async (_req, res) => {
 }));
 
 app.patch("/api/inquiries/:id/status", protect, asyncRoute(async (req, res) => {
-  const { status } = z.object({ status: z.enum(statuses) }).parse(req.body);
+  const { status } = statusInputSchema.parse(req.body);
   if (!mongoose.isValidObjectId(req.params.id)) {
     return res.status(400).json({ message: "Invalid inquiry ID." });
   }
