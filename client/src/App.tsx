@@ -1,8 +1,408 @@
-import {useState} from "react";
-type Inquiry={_id:string;name:string;email:string;message:string;category:string;aiResponse:string;status:string;source:string;createdAt:string};
-const API=import.meta.env.VITE_API_URL||"http://localhost:5000/api";
-export default function App(){const [admin,setAdmin]=useState(false),[token,setToken]=useState(""),[items,setItems]=useState<Inquiry[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(""),[result,setResult]=useState<Inquiry|null>(null);const [form,setForm]=useState({name:"",email:"",message:""}),[credentials,setCredentials]=useState({email:"",password:""});const [categoryFilter,setCategoryFilter]=useState("All"),[statusFilter,setStatusFilter]=useState("All");const filteredItems=items.filter(i=>(categoryFilter==="All"||i.category===categoryFilter)&&(statusFilter==="All"||i.status===statusFilter));
-async function send(e:React.FormEvent){e.preventDefault();setBusy(true);setError("");try{const r=await fetch(API+"/inquiries",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(form)});const d=await r.json();if(!r.ok)throw Error(d.message||"Unable to submit inquiry");setResult(d.inquiry);setForm({name:"",email:"",message:""});}catch(x){setError(x instanceof Error?x.message:"Request failed");}finally{setBusy(false)}}
-async function login(e:React.FormEvent){e.preventDefault();setError("");try{const r=await fetch(API+"/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(credentials)});const d=await r.json();if(!r.ok)throw Error(d.message||"Login failed");const q=await fetch(API+"/inquiries",{headers:{Authorization:"Bearer "+d.token}});const v=await q.json();if(!q.ok)throw Error(v.message||"Unable to load inquiries");setItems(v.inquiries);setToken(d.token);}catch(x){setError(x instanceof Error?x.message:"Login failed")}}
-async function status(id:string,value:string){setError("");try{const r=await fetch(API+"/inquiries/"+id+"/status",{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({status:value})});const d=await r.json();if(!r.ok)throw Error(d.message||"Status update failed");setItems(old=>old.map(i=>i._id===id?d.inquiry:i));}catch(x){setError(x instanceof Error?x.message:"Status update failed")}}
-return <div className="shell"><header><a className="logo" onClick={()=>setAdmin(false)}><span>✳</span> smartdesk<span className="green">.ai</span></a><nav><button className={!admin?"selected":""} onClick={()=>{setAdmin(false);setError("")}}>Customer</button><button className={admin?"selected":""} onClick={()=>{setAdmin(true);setError("")}}>Admin workspace</button></nav><small>● Secure workspace</small></header>{!admin?<main className="customer"><section className="intro"><label>✦ &nbsp;AI-POWERED CUSTOMER EXPERIENCE</label><h1>Every question deserves <em>a thoughtful answer.</em></h1><p>Tell us what you need. SmartDesk AI understands your inquiry, routes it to the right category, and gives you a helpful first response.</p><div className="features"><span>✓ Intelligent categorization</span><span>✓ Fast first response</span></div></section><section className="panel"><label>GET IN TOUCH</label><h2>How can we help?</h2><p>Share a few details and our AI assistant will take it from here.</p>{result?<div className="answer"><h3>✓ Your inquiry is received.</h3><p>Category: <b>{result.category}</b></p><p>{result.aiResponse}</p><button onClick={()=>setResult(null)}>Submit another inquiry</button></div>:<form onSubmit={send}><label>Full name<input required minLength={2} maxLength={80} value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="Your name"/></label><label>Email address<input required type="email" value={form.email} onChange={e=>setForm({...form,email:e.target.value})} placeholder="you@example.com"/></label><label>Your inquiry<textarea required minLength={10} maxLength={3000} rows={5} value={form.message} onChange={e=>setForm({...form,message:e.target.value})} placeholder="Describe how we can help..."/></label>{error&&<div className="error">{error}</div>}<button className="primary" disabled={busy}>{busy?"Analyzing...":"Send inquiry →"}</button><small className="privacy">Your information is handled securely.</small></form>}</section></main>:<main className="admin"><section className="panel">{!token?<><label>TEAM ACCESS</label><h2>Welcome back.</h2><p>Sign in to manage customer conversations.</p><form onSubmit={login}><label>Admin email<input type="email" required value={credentials.email} onChange={e=>setCredentials({...credentials,email:e.target.value})}/></label><label>Password<input type="password" required value={credentials.password} onChange={e=>setCredentials({...credentials,password:e.target.value})}/></label>{error&&<div className="error">{error}</div>}<button className="primary">Sign in →</button></form></>:<><div className="dashhead"><div><label>OVERVIEW</label><h2>Inquiry workspace</h2></div><button onClick={()=>{setToken("");setItems([]);setError("");setCategoryFilter("All");setStatusFilter("All")}}>Sign out</button></div><div className="stats"><div><small>Total inquiries</small><b>{items.length}</b></div><div><small>Open</small><b>{items.filter(i=>i.status==="Open").length}</b></div><div><small>In progress</small><b>{items.filter(i=>i.status==="In Progress").length}</b></div><div><small>Resolved</small><b>{items.filter(i=>i.status==="Resolved").length}</b></div></div>{error&&<div className="error" role="alert">{error}</div>}<div className="list-heading"><h3>Customer conversations</h3><div className="filters"><select aria-label="Filter by category" value={categoryFilter} onChange={e=>setCategoryFilter(e.target.value)}><option>All</option><option>Sales</option><option>Support</option><option>General</option><option>Complaint</option></select><select aria-label="Filter by status" value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}><option>All</option><option>Open</option><option>In Progress</option><option>Resolved</option></select></div></div>{filteredItems.length===0?<p>No inquiries match these filters.</p>:filteredItems.map(i=><article className="record" key={i._id}><div><b>{i.name}</b> <span className="tag">{i.source==="sample"?"SAMPLE":"AI GENERATED"}</span><small>{i.email} · {i.category} · {new Date(i.createdAt).toLocaleString()}</small><p>{i.message}</p><p className="response">{i.aiResponse}</p></div><select value={i.status} onChange={e=>status(i._id,e.target.value)}><option>Open</option><option>In Progress</option><option>Resolved</option></select></article>)}</>}</section></main>}<footer>© {new Date().getFullYear()} SmartDesk AI <span>Thoughtful support, powered by intelligence.</span></footer></div>}
+import { useState, type FormEvent } from "react";
+
+type Category = "Sales" | "Support" | "General" | "Complaint";
+type Status = "Open" | "In Progress" | "Resolved";
+type Inquiry = {
+  _id: string;
+  name: string;
+  email: string;
+  message: string;
+  category: Category;
+  aiResponse: string;
+  status: Status;
+  source: "ai" | "sample";
+  createdAt: string;
+};
+
+type ApiMessage = { message?: string };
+const API = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+
+async function readJson<T>(response: Response): Promise<T & ApiMessage> {
+  const payload: unknown = await response.json().catch(() => ({}));
+  return payload as T & ApiMessage;
+}
+
+function errorMessage(error: unknown, fallback: string) {
+  return error instanceof Error ? error.message : fallback;
+}
+
+export default function App() {
+  const [admin, setAdmin] = useState(false);
+  const [token, setToken] = useState("");
+  const [items, setItems] = useState<Inquiry[]>([]);
+  const [customerBusy, setCustomerBusy] = useState(false);
+  const [adminBusy, setAdminBusy] = useState(false);
+  const [updatingId, setUpdatingId] = useState("");
+  const [error, setError] = useState("");
+  const [result, setResult] = useState<Inquiry | null>(null);
+  const [form, setForm] = useState({ name: "", email: "", message: "" });
+  const [credentials, setCredentials] = useState({ email: "", password: "" });
+  const [categoryFilter, setCategoryFilter] = useState("All");
+  const [statusFilter, setStatusFilter] = useState("All");
+
+  const filteredItems = items.filter(
+    (item) =>
+      (categoryFilter === "All" || item.category === categoryFilter) &&
+      (statusFilter === "All" || item.status === statusFilter),
+  );
+
+  async function sendInquiry(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setCustomerBusy(true);
+    setError("");
+
+    try {
+      const response = await fetch(`${API}/inquiries`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      });
+      const data = await readJson<{ inquiry: Inquiry }>(response);
+      if (!response.ok) throw new Error(data.message || "Unable to submit inquiry.");
+
+      setResult(data.inquiry);
+      setForm({ name: "", email: "", message: "" });
+    } catch (requestError) {
+      setError(errorMessage(requestError, "The request could not be completed."));
+    } finally {
+      setCustomerBusy(false);
+    }
+  }
+
+  async function signIn(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setAdminBusy(true);
+    setError("");
+
+    try {
+      const loginResponse = await fetch(`${API}/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(credentials),
+      });
+      const loginData = await readJson<{ token: string }>(loginResponse);
+      if (!loginResponse.ok) throw new Error(loginData.message || "Sign-in failed.");
+
+      const inquiriesResponse = await fetch(`${API}/inquiries`, {
+        headers: { Authorization: `Bearer ${loginData.token}` },
+      });
+      const inquiriesData = await readJson<{ inquiries: Inquiry[] }>(inquiriesResponse);
+      if (!inquiriesResponse.ok) {
+        throw new Error(inquiriesData.message || "Unable to load inquiries.");
+      }
+
+      setItems(inquiriesData.inquiries);
+      setToken(loginData.token);
+      setCredentials({ email: "", password: "" });
+    } catch (requestError) {
+      setError(errorMessage(requestError, "Sign-in could not be completed."));
+    } finally {
+      setAdminBusy(false);
+    }
+  }
+
+  async function updateStatus(id: string, status: Status) {
+    setError("");
+    setUpdatingId(id);
+
+    try {
+      const response = await fetch(`${API}/inquiries/${id}/status`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ status }),
+      });
+      const data = await readJson<{ inquiry: Inquiry }>(response);
+      if (!response.ok) throw new Error(data.message || "Status update failed.");
+
+      setItems((previous) =>
+        previous.map((item) => (item._id === id ? data.inquiry : item)),
+      );
+    } catch (requestError) {
+      setError(errorMessage(requestError, "Status update failed."));
+    } finally {
+      setUpdatingId("");
+    }
+  }
+
+  function signOut() {
+    setToken("");
+    setItems([]);
+    setError("");
+    setCategoryFilter("All");
+    setStatusFilter("All");
+  }
+
+  return (
+    <div className="shell">
+      <header>
+        <button
+          className="logo"
+          type="button"
+          onClick={() => {
+            setAdmin(false);
+            setError("");
+          }}
+          aria-label="SmartDesk AI customer home"
+        >
+          <span>✳</span> smartdesk<span className="green">.ai</span>
+        </button>
+        <nav aria-label="Main navigation">
+          <button
+            className={!admin ? "selected" : ""}
+            type="button"
+            aria-current={!admin ? "page" : undefined}
+            onClick={() => {
+              setAdmin(false);
+              setError("");
+            }}
+          >
+            Customer
+          </button>
+          <button
+            className={admin ? "selected" : ""}
+            type="button"
+            aria-current={admin ? "page" : undefined}
+            onClick={() => {
+              setAdmin(true);
+              setError("");
+            }}
+          >
+            Admin workspace
+          </button>
+        </nav>
+        <small>● Secure workspace</small>
+      </header>
+
+      {!admin ? (
+        <main className="customer">
+          <section className="intro">
+            <label>✦ &nbsp;AI-POWERED CUSTOMER EXPERIENCE</label>
+            <h1>
+              Every question deserves <em>a thoughtful answer.</em>
+            </h1>
+            <p>
+              Tell us what you need. SmartDesk AI understands your inquiry,
+              routes it to the right category, and gives you a helpful first response.
+            </p>
+            <div className="features">
+              <span>✓ Intelligent categorization</span>
+              <span>✓ Fast first response</span>
+            </div>
+          </section>
+
+          <section className="panel" aria-labelledby="inquiry-title">
+            <label>GET IN TOUCH</label>
+            <h2 id="inquiry-title">How can we help?</h2>
+            <p>Share a few details and our AI assistant will take it from here.</p>
+
+            {result ? (
+              <div className="answer" role="status" aria-live="polite">
+                <h3>✓ Your inquiry is received.</h3>
+                <p>
+                  Category: <b>{result.category}</b>
+                </p>
+                <p>{result.aiResponse}</p>
+                <button type="button" onClick={() => setResult(null)}>
+                  Submit another inquiry
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={sendInquiry}>
+                <label>
+                  Full name
+                  <input
+                    required
+                    minLength={2}
+                    maxLength={80}
+                    autoComplete="name"
+                    value={form.name}
+                    onChange={(event) =>
+                      setForm({ ...form, name: event.target.value })
+                    }
+                    placeholder="Your name"
+                  />
+                </label>
+                <label>
+                  Email address
+                  <input
+                    required
+                    type="email"
+                    maxLength={254}
+                    autoComplete="email"
+                    value={form.email}
+                    onChange={(event) =>
+                      setForm({ ...form, email: event.target.value })
+                    }
+                    placeholder="you@example.com"
+                  />
+                </label>
+                <label>
+                  Your inquiry
+                  <textarea
+                    required
+                    minLength={10}
+                    maxLength={3000}
+                    rows={5}
+                    value={form.message}
+                    onChange={(event) =>
+                      setForm({ ...form, message: event.target.value })
+                    }
+                    placeholder="Describe how we can help..."
+                  />
+                </label>
+                {error && <div className="error" role="alert">{error}</div>}
+                <button className="primary" type="submit" disabled={customerBusy}>
+                  {customerBusy ? "Analyzing..." : "Send inquiry →"}
+                </button>
+                <small className="privacy">
+                  Your information is handled securely.
+                </small>
+              </form>
+            )}
+          </section>
+        </main>
+      ) : (
+        <main className="admin">
+          <section className="panel" aria-labelledby="workspace-title">
+            {!token ? (
+              <>
+                <label>TEAM ACCESS</label>
+                <h2 id="workspace-title">Welcome back.</h2>
+                <p>Sign in to manage customer conversations.</p>
+                <form onSubmit={signIn}>
+                  <label>
+                    Admin email
+                    <input
+                      type="email"
+                      required
+                      autoComplete="username"
+                      value={credentials.email}
+                      onChange={(event) =>
+                        setCredentials({ ...credentials, email: event.target.value })
+                      }
+                    />
+                  </label>
+                  <label>
+                    Password
+                    <input
+                      type="password"
+                      required
+                      autoComplete="current-password"
+                      value={credentials.password}
+                      onChange={(event) =>
+                        setCredentials({ ...credentials, password: event.target.value })
+                      }
+                    />
+                  </label>
+                  {error && <div className="error" role="alert">{error}</div>}
+                  <button className="primary" type="submit" disabled={adminBusy}>
+                    {adminBusy ? "Signing in..." : "Sign in →"}
+                  </button>
+                </form>
+              </>
+            ) : (
+              <>
+                <div className="dashhead">
+                  <div>
+                    <label>OVERVIEW</label>
+                    <h2 id="workspace-title">Inquiry workspace</h2>
+                  </div>
+                  <button type="button" onClick={signOut}>Sign out</button>
+                </div>
+
+                <div className="stats" aria-label="Inquiry status summary">
+                  <div>
+                    <small>Total inquiries</small>
+                    <b>{items.length}</b>
+                  </div>
+                  <div>
+                    <small>Open</small>
+                    <b>{items.filter((item) => item.status === "Open").length}</b>
+                  </div>
+                  <div>
+                    <small>In progress</small>
+                    <b>{items.filter((item) => item.status === "In Progress").length}</b>
+                  </div>
+                  <div>
+                    <small>Resolved</small>
+                    <b>{items.filter((item) => item.status === "Resolved").length}</b>
+                  </div>
+                </div>
+
+                {error && <div className="error" role="alert">{error}</div>}
+
+                <div className="list-heading">
+                  <h3>Customer conversations</h3>
+                  <div className="filters">
+                    <select
+                      aria-label="Filter by category"
+                      value={categoryFilter}
+                      onChange={(event) => setCategoryFilter(event.target.value)}
+                    >
+                      <option>All</option>
+                      <option>Sales</option>
+                      <option>Support</option>
+                      <option>General</option>
+                      <option>Complaint</option>
+                    </select>
+                    <select
+                      aria-label="Filter by status"
+                      value={statusFilter}
+                      onChange={(event) => setStatusFilter(event.target.value)}
+                    >
+                      <option>All</option>
+                      <option>Open</option>
+                      <option>In Progress</option>
+                      <option>Resolved</option>
+                    </select>
+                  </div>
+                </div>
+
+                {filteredItems.length === 0 ? (
+                  <p>No inquiries match these filters.</p>
+                ) : (
+                  filteredItems.map((item) => (
+                    <article className="record" key={item._id}>
+                      <div>
+                        <b>{item.name}</b>{" "}
+                        <span className="tag">
+                          {item.source === "sample" ? "SAMPLE" : "AI GENERATED"}
+                        </span>
+                        <small>
+                          {item.email} · {item.category} ·{" "}
+                          {new Date(item.createdAt).toLocaleString()}
+                        </small>
+                        <p>{item.message}</p>
+                        <p className="response">{item.aiResponse}</p>
+                      </div>
+                      <select
+                        aria-label={`Update status for inquiry from ${item.name}`}
+                        value={item.status}
+                        disabled={updatingId === item._id}
+                        onChange={(event) =>
+                          void updateStatus(item._id, event.target.value as Status)
+                        }
+                      >
+                        <option>Open</option>
+                        <option>In Progress</option>
+                        <option>Resolved</option>
+                      </select>
+                    </article>
+                  ))
+                )}
+              </>
+            )}
+          </section>
+        </main>
+      )}
+
+      <footer>
+        © {new Date().getFullYear()} SmartDesk AI
+        <span>Thoughtful support, powered by intelligence.</span>
+      </footer>
+    </div>
+  );
+}
