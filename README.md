@@ -8,7 +8,7 @@ AI-powered customer inquiry assistant built with React, Vite, TypeScript, Expres
 - MongoDB stores customer details, inquiry, AI response, category, status, source and timestamps.
 
 ## Requirements
-Node.js 20+, npm 10+, MongoDB, and the MWAPI API key supplied for the assignment.
+Node.js 20.19+, npm 10+, MongoDB, and the MWAPI API key supplied for the assignment.
 
 ## Run locally
 1. Install dependencies from the repository root: `npm install`.
@@ -18,6 +18,7 @@ Node.js 20+, npm 10+, MongoDB, and the MWAPI API key supplied for the assignment
 5. Frontend: http://localhost:5173 ; API health: http://localhost:5000/api/health
 6. Production build: `npm run build`.
 7. Run automated tests: `npm test`.
+8. Check dependency advisories: `npm audit --audit-level=high`.
 
 Never commit `server/.env`, API keys, database credentials or production secrets.
 
