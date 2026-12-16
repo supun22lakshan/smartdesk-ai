@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseAiContent } from "./ai.js";
+import { parseAiContent } from "./ai-parser.js";
 
 test("accepts a valid Sales classification", () => {
   assert.deepEqual(
