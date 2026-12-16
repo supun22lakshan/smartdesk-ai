@@ -12,6 +12,8 @@ import { askAi } from "./ai.js";
 import { adminLoginSchema, inquiryInputSchema, statusInputSchema } from "./validation.js";
 
 export const app = express();
+// Render terminates TLS and forwards one trusted proxy hop in front of the service.
+if (env.NODE_ENV === "production") app.set("trust proxy", 1);
 app.disable("x-powered-by");
 app.use(helmet());
 app.use(cors({
