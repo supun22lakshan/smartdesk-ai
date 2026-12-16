@@ -20,3 +20,8 @@
 .record>div{min-width:0;flex:1}
 .record p{overflow-wrap:anywhere}
 @media(max-width:560px){.filters{flex-wrap:wrap}.search-input{width:100%;flex-basis:100%}}
+
+.admin-actions{display:flex;align-items:center;gap:8px}
+.admin-actions button{border:1px solid #dfe8e3;background:#fff;color:#41564a;border-radius:8px;padding:9px 12px;font:600 12px 'DM Sans';cursor:pointer}
+.admin-actions button:disabled{opacity:.55;cursor:wait}
+@media(max-width:560px){.admin-actions{width:100%;justify-content:flex-end}.dashhead{align-items:flex-start;flex-wrap:wrap}}
