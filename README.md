@@ -30,9 +30,9 @@ Never commit `server/.env`, API keys, database credentials or production secrets
 - `PATCH /api/inquiries/:id/status` — admin JWT-protected status update.
 
 ## Security and quota controls
-Automated AI adapter tests use a mocked `fetch` implementation; they do not contact MWAPI and do not consume the assignment's API credit. A live provider request is intentionally kept out of CI and should be performed only once during final verification with approval.
+Automated AI adapter tests use a mocked `fetch` implementation; database integration tests use an isolated MongoDB Memory Server and mocked AI provider; they do not contact MWAPI and do not consume the assignment's API credit. A live provider request is intentionally kept out of CI and should be performed only once during final verification with approval.
 
-Zod validates input; Helmet sets security headers; CORS is restricted to the configured client origin; inquiry submissions are rate limited to five per 15 minutes per IP; admin login is rate limited; admin routes require an eight-hour signed JWT. AI credentials stay on the server and are never exposed to Vite. The AI adapter makes one provider request per valid inquiry, limits generated output, applies a timeout, and does not fabricate responses when the provider is unavailable. Sample records must be clearly labelled and must never be presented as live AI results.
+Zod 4 validates input; Helmet sets security headers; CORS is restricted to the configured client origin; API responses use no-store caching for customer data; inquiry submissions are rate limited to five per 15 minutes per IP; admin login is rate limited; admin routes require an eight-hour signed JWT. AI credentials stay on the server and are never exposed to Vite. The AI adapter makes one provider request per valid inquiry, limits generated output, applies a timeout, and does not fabricate responses when the provider is unavailable. Sample records must be clearly labelled and must never be presented as live AI results.
 
 ## Deployment
 
@@ -61,6 +61,6 @@ The configured endpoint is `https://api.mwapi.dev/v1/chat/completions` and the c
 - [x] Server-side AI adapter with strict output validation and timeout.
 - [x] Quota-conscious single-call design and request rate limiting.
 - [x] Automated AI response parser and provider-failure tests.
-- [ ] Full database-backed integration tests.
+- [x] MongoDB Memory Server integration test for inquiry persistence and admin review workflow.
 - [ ] Controlled MWAPI live verification (only with approval).
 - [ ] Deployment, demo recording and final report.
