@@ -1,0 +1,5 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { createAdminSession } from "@/lib/auth";
+const schema = z.object({ email: z.string().email(), password: z.string().min(1).max(200) });
+export async function POST(request: Request) { try { const parsed = schema.safeParse(await request.json()); if (!parsed.success) return NextResponse.json({ error: "Enter a valid email and password." }, { status: 400 }); const email = process.env.ADMIN_EMAIL; const password = process.env.ADMIN_PASSWORD; if (!email || !password) return NextResponse.json({ error: "Admin credentials are not configured." }, { status: 503 }); if (parsed.data.email.toLowerCase() !== email.toLowerCase() || parsed.data.password !== password) return NextResponse.json({ error: "Incorrect email or password." }, { status: 401 }); await createAdminSession(email); return NextResponse.json({ success: true }); } catch { return NextResponse.json({ error: "Unable to sign in. Check server configuration." }, { status: 500 }); } }
