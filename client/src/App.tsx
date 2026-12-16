@@ -39,12 +39,17 @@ export default function App() {
   const [credentials, setCredentials] = useState({ email: "", password: "" });
   const [categoryFilter, setCategoryFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
+  const [searchTerm, setSearchTerm] = useState("");
 
-  const filteredItems = items.filter(
-    (item) =>
-      (categoryFilter === "All" || item.category === categoryFilter) &&
-      (statusFilter === "All" || item.status === statusFilter),
-  );
+  const filteredItems = items.filter((item) => {
+    const matchesCategory = categoryFilter === "All" || item.category === categoryFilter;
+    const matchesStatus = statusFilter === "All" || item.status === statusFilter;
+    const term = searchTerm.trim().toLowerCase();
+    const matchesSearch = !term || [
+      item.name, item.email, item.message, item.aiResponse, item.category,
+    ].some((value) => value.toLowerCase().includes(term));
+    return matchesCategory && matchesStatus && matchesSearch;
+  });
 
   async function sendInquiry(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -133,6 +138,7 @@ export default function App() {
     setError("");
     setCategoryFilter("All");
     setStatusFilter("All");
+    setSearchTerm("");
   }
 
   return (
@@ -341,8 +347,21 @@ export default function App() {
                 {error && <div className="error" role="alert">{error}</div>}
 
                 <div className="list-heading">
-                  <h3>Customer conversations</h3>
+                  <div>
+                    <h3>Customer conversations</h3>
+                    <small className="result-count">
+                      Showing {filteredItems.length} of {items.length} loaded inquiries
+                    </small>
+                  </div>
                   <div className="filters">
+                    <input
+                      className="search-input"
+                      type="search"
+                      aria-label="Search customer inquiries"
+                      placeholder="Search conversations..."
+                      value={searchTerm}
+                      onChange={(event) => setSearchTerm(event.target.value)}
+                    />
                     <select
                       aria-label="Filter by category"
                       value={categoryFilter}
@@ -368,7 +387,7 @@ export default function App() {
                 </div>
 
                 {filteredItems.length === 0 ? (
-                  <p>No inquiries match these filters.</p>
+                  <p className="empty-state">{items.length === 0 ? "No customer inquiries have been received yet." : "No inquiries match your search and filters."}</p>
                 ) : (
                   filteredItems.map((item) => (
                     <article className="record" key={item._id}>
