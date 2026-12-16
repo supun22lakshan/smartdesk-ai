@@ -4,7 +4,7 @@ const resultSchema = z.object({ category: z.enum(INQUIRY_CATEGORIES), response: 
 export async function generateInquiryReply(message: string) {
  const { AI_API_KEY, AI_MODEL, AI_BASE_URL, AI_CHAT_COMPLETIONS_PATH, AI_TIMEOUT_MS, AI_MAX_TOKENS } = process.env;
  if (!AI_API_KEY || !AI_MODEL) throw new Error("AI_NOT_CONFIGURED");
- const base = (AI_BASE_URL || "https://api.mwapi.dev").replace(/\\/+$/, "");
+ const base = (AI_BASE_URL || "https://api.mwapi.dev").replace(/\/+$/, "");
  const path = AI_CHAT_COMPLETIONS_PATH || "/v1/chat/completions";
  const endpoint = path.startsWith("http") ? path : base + (path.startsWith("/") ? path : "/" + path);
  const controller = new AbortController(); const timeout = Math.min(Math.max(Number(AI_TIMEOUT_MS) || 20000, 3000), 60000);
