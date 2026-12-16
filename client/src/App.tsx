@@ -201,10 +201,16 @@ export default function App() {
             {result ? (
               <div className="answer" role="status" aria-live="polite">
                 <h3>✓ Your inquiry is received.</h3>
-                <p>
-                  Category: <b>{result.category}</b>
-                </p>
-                <p>{result.aiResponse}</p>
+                <div className="chat-thread" aria-label="Your conversation with SmartDesk AI">
+                  <div className="chat-bubble customer-bubble">
+                    <small>You</small>
+                    <p>{result.message}</p>
+                  </div>
+                  <div className="chat-bubble assistant-bubble">
+                    <small>SmartDesk AI · {result.category}</small>
+                    <p>{result.aiResponse}</p>
+                  </div>
+                </div>
                 <button type="button" onClick={() => setResult(null)}>
                   Submit another inquiry
                 </button>
