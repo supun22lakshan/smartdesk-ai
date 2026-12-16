@@ -18,20 +18,20 @@ SmartDesk AI provides a customer inquiry form and an administrative workspace. A
 - One AI request per valid inquiry; category is restricted to Sales, Support, General or Complaint.
 - Inquiry persistence with initial Open status.
 - Admin login and expiring JWT session.
-- Admin inquiry list with text search across customer name, email, inquiry, AI response and category; category/status filters and status updates (Open, In Progress, Resolved).
+- Admin inquiry list with text search across customer name, email, inquiry, AI response and category; category/status filters, manual refresh, expired-session handling and status updates (Open, In Progress, Resolved).
 - Source label distinguishes AI-generated records from sample records.
 
 ## 4. Security and cost controls
 - AI key is read only by the backend and must be stored in deployment secrets or the private server environment file.
-- Helmet security headers and restricted CORS origin.
-- Request body size limit and Zod validation.
+- Helmet security headers, restricted CORS origin and no-store response caching for inquiry data.
+- Request body size limit and Zod 4 validation; MongoDB/Mongoose upgraded to patched major releases after dependency audit.
 - Public inquiry endpoint limited to five submissions per IP per 15 minutes; admin login is rate limited.
 - Admin endpoints require an eight-hour JWT signed with a server-only secret and verified issuer/admin identity.
 - AI calls have a timeout, concise output limit and strict response validation. No automatic retry is performed, and provider failures are not replaced with fabricated AI responses.
 - The assignment's limited API credit is protected by using one AI request per inquiry and non-AI automated tests.
 
 ## 5. Automated verification
-GitHub Actions runs a production TypeScript/Vite build and the server test suite. Tests cover AI JSON parsing, allowed category validation, response trimming/length limits, provider network/timeout/quota/authentication failures, malformed provider payloads, inquiry input validation, admin login input bounds and permitted statuses.
+GitHub Actions runs a production TypeScript/Vite build, a high-severity dependency audit and the server test suite. Tests cover AI JSON parsing, exact response keys and allowed category validation, response trimming/length limits, provider network/timeout/quota/authentication failures, malformed provider payloads, safe API error mapping, inquiry input validation, admin login input bounds and permitted statuses. The dependency audit after the MongoDB driver and Zod upgrades reported zero vulnerabilities.
 
 **CI verification boundary:** GitHub Actions runs the production build and automated tests on each branch update. The most recent run must be checked before submission. A passing CI run verifies compilation and automated tests; it does not verify external MongoDB or MWAPI connectivity.
 
