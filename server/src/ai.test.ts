@@ -111,7 +111,7 @@ test("maps provider quota and authentication failures without retrying", async (
 test("rejects malformed provider response bodies", async () => {
   await assert.rejects(
     requestAiCompletion("Help", config, async () => jsonResponse({ choices: [] })),
-    /empty response/i,
+    /invalid response/i,
   );
 });
 
