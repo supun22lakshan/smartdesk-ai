@@ -1,1 +1,18 @@
-import "dotenv/config";import {z} from "zod";export const env=z.object({NODE_ENV:z.enum(["development","test","production"]).default("development"),PORT:z.coerce.number().default(5000),MONGODB_URI:z.string().min(1),CLIENT_ORIGIN:z.string().url().default("http://localhost:5173"),JWT_SECRET:z.string().min(32),ADMIN_EMAIL:z.string().email(),ADMIN_PASSWORD:z.string().min(12),AI_API_URL:z.string().url().default("https://api.mwapi.dev/v1/chat/completions"),AI_API_KEY:z.string().default(""),AI_MODEL:z.string().default("gpt-6.1-sol"),AI_TIMEOUT_MS:z.coerce.number().default(20000)}).parse(process.env);
+import "dotenv/config";
+import { z } from "zod";
+
+const configSchema = z.object({
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  PORT: z.coerce.number().int().positive().default(5000),
+  MONGODB_URI: z.string().min(1),
+  CLIENT_ORIGIN: z.string().url().default("http://localhost:5173"),
+  JWT_SECRET: z.string().min(32),
+  ADMIN_EMAIL: z.string().email(),
+  ADMIN_PASSWORD: z.string().min(12),
+  AI_API_URL: z.string().url().default("https://api.mwapi.dev/v1/chat/completions"),
+  AI_API_KEY: z.string().default(""),
+  AI_MODEL: z.string().default("gpt-6.1-sol"),
+  AI_TIMEOUT_MS: z.coerce.number().int().positive().max(120000).default(20000),
+});
+
+export const env = configSchema.parse(process.env);
