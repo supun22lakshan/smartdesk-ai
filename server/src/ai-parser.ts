@@ -23,6 +23,9 @@ export function parseAiContent(raw: unknown): AiResult {
 
   const value = parsed as Record<string, unknown>;
   if (
+    Object.keys(value).length !== 2 ||
+    !Object.hasOwn(value, "category") ||
+    !Object.hasOwn(value, "response") ||
     typeof value.category !== "string" ||
     !categories.includes(value.category as (typeof categories)[number]) ||
     typeof value.response !== "string" ||
