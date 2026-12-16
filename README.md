@@ -31,6 +31,20 @@ Never commit `server/.env`, API keys, database credentials or production secrets
 ## Security and quota controls
 Zod validates input; Helmet sets security headers; CORS is restricted to the configured client origin; inquiry submissions are rate limited to five per 15 minutes per IP; admin login is rate limited; admin routes require an eight-hour signed JWT. AI credentials stay on the server and are never exposed to Vite. The AI adapter makes one provider request per valid inquiry, limits generated output, applies a timeout, and does not fabricate responses when the provider is unavailable. Sample records must be clearly labelled and must never be presented as live AI results.
 
+## Deployment
+
+### API on Render
+The repository includes `render.yaml` for the Express API. Create a new Blueprint from this repository and select the `react-rebuild` branch. Supply the prompted environment values:
+- `MONGODB_URI`: MongoDB connection string.
+- `CLIENT_ORIGIN`: the deployed Vercel frontend origin (no trailing slash).
+- `ADMIN_EMAIL` and `ADMIN_PASSWORD`: private admin credentials.
+- `AI_API_KEY`: the assignment-provided MWAPI key.
+
+Render generates the JWT secret. Do not put any secret in GitHub files or frontend environment variables.
+
+### Frontend on Vercel
+Import the same repository and select `react-rebuild`. Set the project root directory to `client`, framework preset to Vite, build command to `npm run build`, output directory to `dist`, and environment variable `VITE_API_URL` to the Render API origin plus `/api`. After the first frontend deployment, set the Render `CLIENT_ORIGIN` to the exact Vercel site origin and redeploy the API.
+
 ## AI gateway compatibility
 The configured endpoint is `https://api.mwapi.dev/v1/chat/completions` and the configured model is `gpt-6.1-sol`. The adapter currently expects an OpenAI-compatible Chat Completions response with `choices[0].message.content` containing JSON keys `category` and `response`. Confirm compatibility with a controlled live request before recording the AI demo. Do not run repeated tests: the assignment's API credit is limited.
 
