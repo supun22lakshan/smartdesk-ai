@@ -1,1 +1,20 @@
-{"name":"smartdesk-ai","version":"1.0.0","private":true,"workspaces":["client","server"],"scripts":{"dev":"concurrently -n API,WEB \"npm run dev -w server\" \"npm run dev -w client\"","build":"npm run build -w server && npm run build -w client","test":"npm run test -w server"},"devDependencies":{"concurrently":"^9.1.2"},"engines":{"node":">=20"}}
+{
+  "name": "smartdesk-ai",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "client",
+    "server"
+  ],
+  "scripts": {
+    "dev": "concurrently -n API,WEB \"npm run dev -w server\" \"npm run dev -w client\"",
+    "build": "npm run build -w server && npm run build -w client",
+    "test": "npm run test -w server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  },
+  "engines": {
+    "node": ">=20.19.0"
+  }
+}
