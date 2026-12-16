@@ -5,11 +5,11 @@ import rateLimit from "express-rate-limit";
 import bcrypt from "bcryptjs";
 import jwt, { type JwtPayload } from "jsonwebtoken";
 import mongoose from "mongoose";
-import { z } from "zod";
 import { env } from "./config.js";
 import { Inquiry, statuses } from "./models.js";
 import { askAi } from "./ai.js";
 import { adminLoginSchema, inquiryInputSchema, statusInputSchema } from "./validation.js";
+import { getApiErrorResponse } from "./error-response.js";
 
 export const app = express();
 // Render terminates TLS and forwards one trusted proxy hop in front of the service.
@@ -127,20 +127,12 @@ app.patch("/api/inquiries/:id/status", protect, asyncRoute(async (req, res) => {
 app.use((_req, res) => res.status(404).json({ message: "Route not found." }));
 
 app.use((
-  error: Error & { status?: number },
+  error: unknown,
   _req: express.Request,
   res: express.Response,
   _next: express.NextFunction,
 ) => {
-  if (error instanceof z.ZodError) {
-    return res.status(400).json({ message: "Invalid request data." });
-  }
-  if (error instanceof SyntaxError || (error as Error & { type?: string }).type === "entity.parse.failed") {
-    return res.status(400).json({ message: "Malformed JSON request." });
-  }
-  if (error.status && error.status >= 400 && error.status <= 599) {
-    return res.status(error.status).json({ message: error.message });
-  }
-  console.error("Request failed:", error.message);
-  return res.status(500).json({ message: "Unexpected server error. Please try again." });
+  const response = getApiErrorResponse(error);
+  if (response.logMessage) console.error("Request failed:", response.logMessage);
+  return res.status(response.status).json({ message: response.message });
 });
