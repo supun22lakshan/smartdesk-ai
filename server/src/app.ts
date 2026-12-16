@@ -16,6 +16,11 @@ export const app = express();
 if (env.NODE_ENV === "production") app.set("trust proxy", 1);
 app.disable("x-powered-by");
 app.use(helmet());
+// Inquiry records contain personal information; prevent browser and intermediary caching.
+app.use((_req, res, next) => {
+  res.setHeader("Cache-Control", "no-store");
+  next();
+});
 app.use(cors({
   origin: env.CLIENT_ORIGIN,
   methods: ["GET", "POST", "PATCH"],
