@@ -49,17 +49,20 @@ function protect(req: express.Request, res: express.Response, next: express.Next
     const payload = jwt.verify(header.slice(7), env.JWT_SECRET, {
       issuer: "smartdesk-ai",
     }) as JwtPayload;
-    if (payload.email !== env.ADMIN_EMAIL) throw new Error("Invalid admin token");
+    if (payload.email !== env.ADMIN_EMAIL || payload.sub !== "admin") throw new Error("Invalid admin token");
     next();
   } catch {
     return res.status(401).json({ message: "Authentication required or session expired." });
   }
 }
 
-app.get("/api/health", (_req, res) => res.json({
-  status: "ok",
-  database: mongoose.connection.readyState === 1 ? "connected" : "disconnected",
-}));
+app.get("/api/health", (_req, res) => {
+  const databaseConnected = mongoose.connection.readyState === 1;
+  return res.status(databaseConnected ? 200 : 503).json({
+    status: databaseConnected ? "ok" : "not_ready",
+    database: databaseConnected ? "connected" : "disconnected",
+  });
+});
 
 app.post("/api/auth/login", authLimit, asyncRoute(async (req, res) => {
   const input = adminLoginSchema.parse(req.body);
@@ -122,10 +125,10 @@ app.use((
   res: express.Response,
   _next: express.NextFunction,
 ) => {
-  if (error.name === "ZodError") {
+  if (error instanceof z.ZodError) {
     return res.status(400).json({ message: "Invalid request data." });
   }
-  if (error instanceof SyntaxError) {
+  if (error instanceof SyntaxError || (error as Error & { type?: string }).type === "entity.parse.failed") {
     return res.status(400).json({ message: "Malformed JSON request." });
   }
   if (error.status && error.status < 500) {
