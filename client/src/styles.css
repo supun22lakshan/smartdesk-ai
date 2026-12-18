@@ -25,3 +25,33 @@
 .admin-actions button{border:1px solid #dfe8e3;background:#fff;color:#41564a;border-radius:8px;padding:9px 12px;font:600 12px 'DM Sans';cursor:pointer}
 .admin-actions button:disabled{opacity:.55;cursor:wait}
 @media(max-width:560px){.admin-actions{width:100%;justify-content:flex-end}.dashhead{align-items:flex-start;flex-wrap:wrap}}
+
+
+/* Explicit AI availability and durable fallback presentation */
+.ai-status{display:flex;align-items:center;gap:9px;margin:18px 0 4px;padding:11px 13px;border-radius:9px;font-size:11px;font-weight:700;line-height:1.5}
+.ai-status.unknown{background:#f2f4f5;color:#64717b;border:1px solid #e2e7e9}
+.ai-status.connected{background:#eaf7ef;color:#187346;border:1px solid #c9ead5}
+.ai-status.offline{background:#fff0ef;color:#b33e3e;border:1px solid #f2d1ce}
+.status-dot{width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#9aa5ad}
+.ai-status.connected .status-dot{background:#20a45b;box-shadow:0 0 0 3px #20a45b20}
+.ai-status.offline .status-dot{background:#d94b4b}
+.processing-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:22px 0}
+.processing-card{display:grid;gap:7px;padding:17px;border-radius:12px;border:1px solid}
+.processing-card small{font-size:10px;font-weight:800;letter-spacing:.8px}
+.processing-card b{font:800 27px Manrope}
+.processing-card span{font-size:11px;line-height:1.5}
+.ai-card{background:#eff8f2;border-color:#d2ead9;color:#24734a}
+.fallback-card{background:#fff3f1;border-color:#f0d9d5;color:#b64b43}
+.inquiry-groups{display:grid;grid-template-columns:1fr;gap:18px;margin-top:18px}
+.inquiry-group{min-width:0;padding:16px;border:1px solid #e7ece9;border-radius:13px;background:#fff}
+.ai-group{border-top:3px solid #39a66a}
+.fallback-group{border-top:3px solid #d95c54}
+.group-heading{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.group-heading h3{margin:0;font:700 15px Manrope}
+.group-heading>span{min-width:28px;padding:4px 8px;text-align:center;border-radius:20px;background:#f1f4f2;font-size:11px;font-weight:800}
+.inquiry-group>p{margin:7px 0 12px;color:#7b8981;font-size:11px;line-height:1.5}
+.group-empty{padding:15px;text-align:center;border:1px dashed #e1e8e3;border-radius:8px;color:#89958e;font-size:12px}
+.ai-tag{background:#e7f5eb;color:#24734a}
+.fallback-tag{background:#fff0ee;color:#b64b43}
+.inquiry-group .record:last-child{padding-bottom:0}
+@media(max-width:560px){.processing-stats{grid-template-columns:1fr}.inquiry-group{padding:12px}.group-heading h3{font-size:13px}}
