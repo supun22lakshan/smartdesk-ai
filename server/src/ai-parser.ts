@@ -34,7 +34,7 @@ export function parseAiContent(raw: unknown): AiResult {
     throw new Error("AI provider returned an invalid response format.");
   }
 
-  const response = value.response.trim().split(/\\s+/).slice(0, 100).join(" ").slice(0, 1200).trimEnd();
+  const response = value.response.trim().split(/\s+/).slice(0, 100).join(" ").slice(0, 1200).trimEnd();
   if (response.length < 3) {
     throw new Error("AI provider returned an invalid response format.");
   }
