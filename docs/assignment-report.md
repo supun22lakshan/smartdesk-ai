@@ -16,9 +16,9 @@ SmartDesk AI provides a customer inquiry form and an administrative workspace. A
 ## 3. Main functionality
 - Customer inquiry submission with client- and server-side field validation.
 - One AI request per valid inquiry; category is restricted to Sales, Support, General or Complaint.
-- Inquiry persistence with initial Open status.
+- Inquiry persistence with initial Pending status and automatic creation/update timestamps.
 - Admin login and expiring JWT session.
-- Admin inquiry list with text search across customer name, email, inquiry, AI response and category; category/status filters, manual refresh, expired-session handling and status updates (Open, In Progress, Resolved).
+- Admin inquiry list with text search across customer name, email, inquiry, AI response and category; category/status filters, manual refresh, expired-session handling and status updates (Pending, Open, In Progress, Resolved).
 - Source label distinguishes AI-generated records from sample records.
 
 ## 4. Security and cost controls
