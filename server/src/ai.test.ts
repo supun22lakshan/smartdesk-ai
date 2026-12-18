@@ -156,3 +156,33 @@ test("maps unreadable provider JSON to a gateway error", async () => {
     (error: Error & { status?: number }) => error.status === 502,
   );
 });
+
+test("logs safe structured diagnostics for provider errors without exposing credentials", async () => {
+  const originalWarn = console.warn;
+  const logged: unknown[][] = [];
+  console.warn = (...args: unknown[]) => {
+    logged.push(args);
+  };
+
+  try {
+    await assert.rejects(
+      requestAiCompletion("Help", config, async () => jsonResponse({
+        error: {
+          type: "invalid_request_error",
+          code: "model_not_found",
+          message: "Model unavailable for key sk-1234567890abcdefgh",
+        },
+      }, 404)),
+      (error: Error & { status?: number }) => error.status === 502,
+    );
+  } finally {
+    console.warn = originalWarn;
+  }
+
+  const details = logged[0]?.[1] as Record<string, unknown>;
+  assert.equal(details.status, 404);
+  assert.equal(details.providerType, "invalid_request_error");
+  assert.equal(details.providerCode, "model_not_found");
+  assert.equal(typeof details.providerMessage, "string");
+  assert.equal(String(details.providerMessage).includes("sk-1234567890abcdefgh"), false);
+});
