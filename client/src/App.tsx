@@ -486,8 +486,22 @@ export default function App() {
                       aria-label="Search customer inquiries"
                       placeholder="Search conversations..."
                       value={searchTerm}
-                      onChange={(event) => { const value = event.target.value; setSearchTerm(value); void refreshInquiries(token, 1, categoryFilter, statusFilter, value); }}
+                      onChange={(event) => setSearchTerm(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") {
+                          event.preventDefault();
+                          void refreshInquiries(token, 1, categoryFilter, statusFilter, searchTerm);
+                        }
+                      }}
                     />
+                    <button
+                      className="search-button"
+                      type="button"
+                      onClick={() => void refreshInquiries(token, 1, categoryFilter, statusFilter, searchTerm)}
+                      disabled={refreshing}
+                    >
+                      Search
+                    </button>
                     <select
                       aria-label="Filter by category"
                       value={categoryFilter}
