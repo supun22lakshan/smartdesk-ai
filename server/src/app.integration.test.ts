@@ -65,7 +65,7 @@ test("persists AI inquiries and protects the admin review workflow", async () =>
     assert.equal(created.status, 201);
     assert.equal(aiCalls, 1);
     assert.equal(created.body.inquiry.category, "Support");
-    assert.equal(created.body.inquiry.status, "Open");
+    assert.equal(created.body.inquiry.status, "Pending");
     assert.equal(created.body.inquiry.email, "customer@example.test");
     assert.equal(created.body.inquiry.source, "ai");
 
