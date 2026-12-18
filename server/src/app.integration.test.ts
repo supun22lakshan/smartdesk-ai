@@ -99,6 +99,19 @@ test("persists AI inquiries and protects the admin review workflow", async () =>
     assert.equal(stored?.status, "Resolved");
     assert.equal(stored?.aiResponse, "We can help you investigate this issue.");
 
+    // A provider outage must still persist the inquiry in fallback mode.
+    globalThis.fetch = async () => new Response("provider unavailable", { status: 404 });
+    const fallback = await request(app).post("/api/inquiries").send({
+      name: "Fallback Customer",
+      email: "fallback@example.test",
+      message: "I would like to ask a general question about your service.",
+    });
+    assert.equal(fallback.status, 201);
+    assert.equal(fallback.body.inquiry.source, "fallback");
+    assert.equal(fallback.body.inquiry.category, "General");
+    assert.match(fallback.body.inquiry.aiResponse, /received and saved/i);
+    assert.equal(fallback.body.inquiry.status, "Pending");
+
     // A disconnected database must fail before contacting the paid AI provider.
     await mongoose.disconnect();
     const unavailable = await request(app).post("/api/inquiries").send({

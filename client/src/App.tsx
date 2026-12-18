@@ -10,7 +10,7 @@ type Inquiry = {
   category: Category;
   aiResponse: string;
   status: Status;
-  source: "ai" | "sample";
+  source: "ai" | "fallback" | "sample";
   createdAt: string;
 };
 
@@ -36,6 +36,7 @@ export default function App() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<Inquiry | null>(null);
+  const [aiState, setAiState] = useState<"unknown" | "connected" | "offline">("unknown");
   const [form, setForm] = useState({ name: "", email: "", message: "" });
   const [credentials, setCredentials] = useState({ email: "", password: "" });
   const [categoryFilter, setCategoryFilter] = useState("All");
@@ -63,6 +64,8 @@ export default function App() {
     ].some((value) => value.toLowerCase().includes(term));
     return matchesCategory && matchesStatus && matchesSearch;
   });
+  const aiFilteredItems = filteredItems.filter((item) => item.source === "ai");
+  const fallbackFilteredItems = filteredItems.filter((item) => item.source !== "ai");
 
   async function sendInquiry(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -79,6 +82,7 @@ export default function App() {
       if (!response.ok) throw new Error(data.message || "Unable to submit inquiry.");
 
       setResult(data.inquiry);
+      setAiState(data.inquiry.source === "ai" ? "connected" : "offline");
       setForm({ name: "", email: "", message: "" });
     } catch (requestError) {
       setError(errorMessage(requestError, "The request could not be completed."));
@@ -257,7 +261,11 @@ export default function App() {
           <section className="panel" aria-labelledby="inquiry-title">
             <label>GET IN TOUCH</label>
             <h2 id="inquiry-title">How can we help?</h2>
-            <p>Share a few details and our AI assistant will take it from here.</p>
+            <p>Share a few details. SmartDesk will use AI when available and safely save every valid inquiry.</p>
+            <div className={`ai-status ${aiState}`} role="status" aria-live="polite">
+              <span className="status-dot" />
+              {aiState === "connected" ? "AI CONNECTED · Your last inquiry received an AI response" : aiState === "offline" ? "AI OFFLINE · Inquiries are being saved in standard mode" : "AI STATUS · Verified when your inquiry is submitted"}
+            </div>
 
             {result ? (
               <div className="answer" role="status" aria-live="polite">
@@ -268,7 +276,7 @@ export default function App() {
                     <p>{result.message}</p>
                   </div>
                   <div className="chat-bubble assistant-bubble">
-                    <small>SmartDesk AI · {result.category}</small>
+                    <small>{result.source === "ai" ? `SmartDesk AI · ${result.category}` : "SmartDesk · Standard receipt"}</small>
                     <p>{result.aiResponse}</p>
                   </div>
                 </div>
@@ -415,6 +423,11 @@ export default function App() {
 
                 {error && <div className="error" role="alert">{error}</div>}
 
+                <div className="processing-stats" aria-label="AI processing summary">
+                  <div className="processing-card ai-card"><small>AI PROCESSED</small><b>{items.filter((item) => item.source === "ai").length}</b><span>Successfully answered by AI</span></div>
+                  <div className="processing-card fallback-card"><small>STANDARD / FALLBACK SAVED</small><b>{items.filter((item) => item.source !== "ai").length}</b><span>Safely stored without an AI response</span></div>
+                </div>
+
                 <div className="list-heading">
                   <div>
                     <h3>Customer conversations</h3>
@@ -456,39 +469,36 @@ export default function App() {
                   </div>
                 </div>
 
-                {filteredItems.length === 0 ? (
-                  <p className="empty-state">{items.length === 0 ? "No customer inquiries have been received yet." : "No inquiries match your search and filters."}</p>
-                ) : (
-                  filteredItems.map((item) => (
-                    <article className="record" key={item._id}>
-                      <div>
-                        <b>{item.name}</b>{" "}
-                        <span className="tag">
-                          {item.source === "sample" ? "SAMPLE" : "AI GENERATED"}
-                        </span>
-                        <small>
-                          {item.email} · {item.category} ·{" "}
-                          {new Date(item.createdAt).toLocaleString()}
-                        </small>
-                        <p>{item.message}</p>
-                        <p className="response">{item.aiResponse}</p>
-                      </div>
-                      <select
-                        aria-label={`Update status for inquiry from ${item.name}`}
-                        value={item.status}
-                        disabled={updatingId === item._id}
-                        onChange={(event) =>
-                          void updateStatus(item._id, event.target.value as Status)
-                        }
-                      >
-                        <option>Pending</option>
-                        <option>Open</option>
-                        <option>In Progress</option>
-                        <option>Resolved</option>
-                      </select>
-                    </article>
-                  ))
-                )}
+                <div className="inquiry-groups">
+                  <section className="inquiry-group ai-group">
+                    <div className="group-heading"><h3>AI processed inquiries</h3><span>{aiFilteredItems.length}</span></div>
+                    <p>Inquiries successfully categorized and answered by the AI provider.</p>
+                    {aiFilteredItems.length === 0 ? <div className="group-empty">No AI-processed inquiries in this view.</div> : aiFilteredItems.map((item) => (
+                      <article className="record" key={item._id}>
+                        <div><b>{item.name}</b> <span className="tag ai-tag">AI PROCESSED</span>
+                          <small>{item.email} · {item.category} · {new Date(item.createdAt).toLocaleString()}</small>
+                          <p>{item.message}</p><p className="response">{item.aiResponse}</p></div>
+                        <select aria-label={`Update status for inquiry from ${item.name}`} value={item.status} disabled={updatingId === item._id} onChange={(event) => void updateStatus(item._id, event.target.value as Status)}>
+                          <option>Pending</option><option>Open</option><option>In Progress</option><option>Resolved</option>
+                        </select>
+                      </article>
+                    ))}
+                  </section>
+                  <section className="inquiry-group fallback-group">
+                    <div className="group-heading"><h3>Standard / fallback inquiries</h3><span>{fallbackFilteredItems.length}</span></div>
+                    <p>Inquiries saved securely when AI is not configured or the provider is unavailable.</p>
+                    {fallbackFilteredItems.length === 0 ? <div className="group-empty">No standard or fallback inquiries in this view.</div> : fallbackFilteredItems.map((item) => (
+                      <article className="record" key={item._id}>
+                        <div><b>{item.name}</b> <span className="tag fallback-tag">{item.source === "sample" ? "SAMPLE" : "SAVED WITHOUT AI"}</span>
+                          <small>{item.email} · {item.category} · {new Date(item.createdAt).toLocaleString()}</small>
+                          <p>{item.message}</p><p className="response">{item.aiResponse}</p></div>
+                        <select aria-label={`Update status for inquiry from ${item.name}`} value={item.status} disabled={updatingId === item._id} onChange={(event) => void updateStatus(item._id, event.target.value as Status)}>
+                          <option>Pending</option><option>Open</option><option>In Progress</option><option>Resolved</option>
+                        </select>
+                      </article>
+                    ))}
+                  </section>
+                </div>
               </>
             )}
           </section>
