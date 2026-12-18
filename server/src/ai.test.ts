@@ -1,0 +1,158 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { parseAiContent } from "./ai-parser.js";
+import { requestAiCompletion, type AiClientConfig } from "./ai-client.js";
+
+const config: AiClientConfig = {
+  apiUrl: "https://api.example.test/v1/chat/completions",
+  apiKey: "test-key",
+  model: "test-model",
+  timeoutMs: 1000,
+};
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+test("accepts a valid Sales classification", () => {
+  assert.deepEqual(
+    parseAiContent(JSON.stringify({ category: "Sales", response: "Thanks for your interest." })),
+    { category: "Sales", response: "Thanks for your interest." },
+  );
+});
+
+test("accepts only the four required categories", () => {
+  for (const category of ["Sales", "Support", "General", "Complaint"]) {
+    assert.equal(parseAiContent(JSON.stringify({ category, response: "We can help." })).category, category);
+  }
+  assert.throws(
+    () => parseAiContent(JSON.stringify({ category: "Billing", response: "We can help." })),
+    /invalid response format/i,
+  );
+});
+
+test("rejects malformed or incomplete provider output", () => {
+  assert.throws(() => parseAiContent("not-json"), /invalid json/i);
+  assert.throws(() => parseAiContent(""), /empty response/i);
+  assert.throws(
+    () => parseAiContent(JSON.stringify({ category: "Support", response: " " })),
+    /invalid response format/i,
+  );
+  assert.throws(
+    () => parseAiContent(JSON.stringify({ category: "Support", response: "We can help.", debug: "unexpected" })),
+    /invalid response format/i,
+  );
+});
+
+test("trims and caps the stored AI response", () => {
+  const parsed = parseAiContent(JSON.stringify({
+    category: "General",
+    response: `  ${"A".repeat(1500)}  `,
+  }));
+  assert.equal(parsed.response.length, 1200);
+  assert.equal(parsed.response.startsWith("A"), true);
+});
+
+test("sends one authenticated OpenAI-compatible request and parses its result", async () => {
+  let calls = 0;
+  let requestUrl = "";
+  let requestInit: RequestInit | undefined;
+
+  const result = await requestAiCompletion("Where is my order?", config, async (input, init) => {
+    calls += 1;
+    requestUrl = String(input);
+    requestInit = init;
+    return jsonResponse({
+      choices: [{
+        message: {
+          content: JSON.stringify({ category: "Support", response: "Please share your order reference." }),
+        },
+      }],
+    });
+  });
+
+  assert.equal(calls, 1);
+  assert.equal(requestUrl, config.apiUrl);
+  assert.equal((requestInit?.headers as Record<string, string>).Authorization, "Bearer test-key");
+  const body = JSON.parse(String(requestInit?.body));
+  assert.equal(body.model, "test-model");
+  assert.equal(body.messages[1].content, "Where is my order?");
+  assert.deepEqual(result, {
+    category: "Support",
+    response: "Please share your order reference.",
+  });
+});
+
+test("does not call the provider when credentials are missing", async () => {
+  let calls = 0;
+  await assert.rejects(
+    requestAiCompletion("Help", { ...config, apiKey: "" }, async () => {
+      calls += 1;
+      return jsonResponse({});
+    }),
+    (error: Error & { status?: number }) => error.status === 503,
+  );
+  assert.equal(calls, 0);
+});
+
+test("maps provider quota and authentication failures without retrying", async () => {
+  for (const [status, expectedStatus] of [[429, 429], [401, 502], [403, 502]] as const) {
+    let calls = 0;
+    await assert.rejects(
+      requestAiCompletion("Help", config, async () => {
+        calls += 1;
+        return jsonResponse({}, status);
+      }),
+      (error: Error & { status?: number }) => error.status === expectedStatus,
+    );
+    assert.equal(calls, 1);
+  }
+});
+
+test("rejects malformed provider response bodies", async () => {
+  await assert.rejects(
+    requestAiCompletion("Help", config, async () => jsonResponse({ choices: [] })),
+    /invalid response/i,
+  );
+});
+
+test("maps provider timeouts to a gateway timeout", async () => {
+  await assert.rejects(
+    requestAiCompletion(
+      "Help",
+      { ...config, timeoutMs: 5 },
+      (_input, init) => new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => {
+          reject(new DOMException("Aborted", "AbortError"));
+        });
+      }),
+    ),
+    (error: Error & { status?: number }) => error.status === 504,
+  );
+});
+
+
+test("maps provider network failures to a gateway error without retrying", async () => {
+  let calls = 0;
+  await assert.rejects(
+    requestAiCompletion("Help", config, async () => {
+      calls += 1;
+      throw new TypeError("network unavailable");
+    }),
+    (error: Error & { status?: number }) => error.status === 502,
+  );
+  assert.equal(calls, 1);
+});
+
+test("maps unreadable provider JSON to a gateway error", async () => {
+  await assert.rejects(
+    requestAiCompletion("Help", config, async () => new Response("not-json", {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    })),
+    (error: Error & { status?: number }) => error.status === 502,
+  );
+});

@@ -1,22 +1,22 @@
-name: CI
+name: SmartDesk CI
 on:
   push:
-    branches: [main]
+    branches: [main, react-rebuild]
   pull_request:
-    branches: [main]
+    branches: [main, react-rebuild]
+concurrency:
+  group: smartdesk-ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  validate:
+  build-and-test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
         with:
-          node-version: 20
-          cache: npm
+          node-version: 22
       - run: npm install
-      - run: npm run lint
-      - run: npm run typecheck
+      - run: npm audit --audit-level=high
       - run: npm run build
-        env:
-          MONGODB_URI: mongodb://127.0.0.1:27017/smartdesk_ci
-          SESSION_SECRET: ci-only-session-secret-that-is-long-enough-123
+      - run: npm test

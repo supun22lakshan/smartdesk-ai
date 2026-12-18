@@ -1,0 +1,116 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import mongoose from "mongoose";
+import { MongoMemoryServer } from "mongodb-memory-server";
+import request from "supertest";
+
+// Isolate the API configuration from any developer or deployment secrets.
+process.env.NODE_ENV = "test";
+process.env.PORT = "5001";
+process.env.MONGODB_URI = "mongodb://127.0.0.1:27017/smartdesk_test";
+process.env.CLIENT_ORIGIN = "http://localhost:5173";
+process.env.JWT_SECRET = "integration-test-secret-with-more-than-thirty-two-characters";
+process.env.ADMIN_EMAIL = "admin@example.test";
+process.env.ADMIN_PASSWORD = "integration-test-password-123";
+process.env.AI_API_KEY = "mock-integration-key";
+process.env.AI_MODEL = "mock-integration-model";
+process.env.AI_TIMEOUT_MS = "5000";
+
+const { app } = await import("./app.js");
+
+test("persists AI inquiries and protects the admin review workflow", async () => {
+  const mongo = await MongoMemoryServer.create({
+    binary: { version: "7.0.14" },
+  });
+  const originalFetch = globalThis.fetch;
+  let aiCalls = 0;
+
+  try {
+    await mongoose.connect(mongo.getUri());
+
+    globalThis.fetch = async () => {
+      aiCalls += 1;
+      return new Response(JSON.stringify({
+        choices: [{
+          message: {
+            content: JSON.stringify({
+              category: "Support",
+              response: "We can help you investigate this issue.",
+            }),
+          },
+        }],
+      }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    };
+
+    const health = await request(app).get("/api/health");
+    assert.equal(health.status, 200);
+    assert.equal(health.body.database, "connected");
+
+    const invalidInquiry = await request(app).post("/api/inquiries").send({
+      name: "A",
+      email: "not-an-email",
+      message: "Too short",
+    });
+    assert.equal(invalidInquiry.status, 400);
+    assert.equal(aiCalls, 0);
+
+    const created = await request(app).post("/api/inquiries").send({
+      name: "Test Customer",
+      email: "CUSTOMER@example.test",
+      message: "I need help with my recent order.",
+    });
+    assert.equal(created.status, 201);
+    assert.equal(aiCalls, 1);
+    assert.equal(created.body.inquiry.category, "Support");
+    assert.equal(created.body.inquiry.status, "Open");
+    assert.equal(created.body.inquiry.email, "customer@example.test");
+    assert.equal(created.body.inquiry.source, "ai");
+
+    const unauthenticated = await request(app).get("/api/inquiries");
+    assert.equal(unauthenticated.status, 401);
+
+    const login = await request(app).post("/api/auth/login").send({
+      email: "admin@example.test",
+      password: "integration-test-password-123",
+    });
+    assert.equal(login.status, 200);
+    assert.equal(typeof login.body.token, "string");
+
+    const listed = await request(app)
+      .get("/api/inquiries")
+      .set("Authorization", `Bearer ${login.body.token}`);
+    assert.equal(listed.status, 200);
+    assert.equal(listed.body.inquiries.length, 1);
+    assert.equal(listed.body.inquiries[0]._id, created.body.inquiry._id);
+
+    const updated = await request(app)
+      .patch(`/api/inquiries/${created.body.inquiry._id}/status`)
+      .set("Authorization", `Bearer ${login.body.token}`)
+      .send({ status: "Resolved" });
+    assert.equal(updated.status, 200);
+    assert.equal(updated.body.inquiry.status, "Resolved");
+
+    const stored = await mongoose.connection.collection("inquiries").findOne({
+      _id: new mongoose.Types.ObjectId(created.body.inquiry._id),
+    });
+    assert.equal(stored?.status, "Resolved");
+    assert.equal(stored?.aiResponse, "We can help you investigate this issue.");
+
+    // A disconnected database must fail before contacting the paid AI provider.
+    await mongoose.disconnect();
+    const unavailable = await request(app).post("/api/inquiries").send({
+      name: "Test Customer",
+      email: "customer@example.test",
+      message: "Please check my order status.",
+    });
+    assert.equal(unavailable.status, 503);
+    assert.equal(aiCalls, 1);
+  } finally {
+    globalThis.fetch = originalFetch;
+    await mongoose.disconnect();
+    await mongo.stop();
+  }
+});
