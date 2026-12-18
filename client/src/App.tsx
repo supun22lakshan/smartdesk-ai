@@ -186,17 +186,28 @@ export default function App() {
     setSearchTerm("");
   }
 
+  function goToCustomerView() {
+    if (
+      token &&
+      !window.confirm(
+        "Are you sure you want to sign out of the admin workspace and return to the customer page?",
+      )
+    ) {
+      return;
+    }
+
+    signOut();
+    window.location.hash = "";
+    setAdmin(false);
+  }
+
   return (
     <div className="shell">
       <header>
         <button
           className="logo"
           type="button"
-          onClick={() => {
-            signOut();
-            window.location.hash = "";
-            setAdmin(false);
-          }}
+          onClick={goToCustomerView}
           aria-label="SmartDesk AI customer home"
         >
           <span>✳</span> smartdesk<span className="green">.ai</span>
@@ -206,11 +217,7 @@ export default function App() {
             className={!admin ? "selected" : ""}
             type="button"
             aria-current={!admin ? "page" : undefined}
-            onClick={() => {
-              signOut();
-              window.location.hash = "";
-              setAdmin(false);
-            }}
+            onClick={goToCustomerView}
           >
             Customer
           </button>
@@ -332,13 +339,14 @@ export default function App() {
                 <label>TEAM ACCESS</label>
                 <h2 id="workspace-title">Welcome back.</h2>
                 <p>Sign in to manage customer conversations.</p>
-                <form onSubmit={signIn}>
+                <form onSubmit={signIn} autoComplete="off">
                   <label>
                     Admin email
                     <input
                       type="email"
+                      name="smartdesk-admin-email"
                       required
-                      autoComplete="username"
+                      autoComplete="off"
                       value={credentials.email}
                       onChange={(event) =>
                         setCredentials({ ...credentials, email: event.target.value })
@@ -349,8 +357,9 @@ export default function App() {
                     Password
                     <input
                       type="password"
+                      name="smartdesk-admin-password"
                       required
-                      autoComplete="current-password"
+                      autoComplete="new-password"
                       value={credentials.password}
                       onChange={(event) =>
                         setCredentials({ ...credentials, password: event.target.value })
@@ -373,6 +382,9 @@ export default function App() {
                   <div className="admin-actions">
                     <button type="button" onClick={() => void refreshInquiries(token)} disabled={refreshing}>
                       {refreshing ? "Refreshing..." : "↻ Refresh"}
+                    </button>
+                    <button type="button" onClick={goToCustomerView}>
+                      Customer view
                     </button>
                     <button type="button" onClick={signOut}>Sign out</button>
                   </div>
