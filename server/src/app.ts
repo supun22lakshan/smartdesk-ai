@@ -133,6 +133,7 @@ app.get("/api/inquiries", protect, asyncRoute(async (req, res) => {
       { email: { $regex: escaped, $options: "i" } },
       { message: { $regex: escaped, $options: "i" } },
       { aiResponse: { $regex: escaped, $options: "i" } },
+      { category: { $regex: escaped, $options: "i" } },
     ];
   }
 
