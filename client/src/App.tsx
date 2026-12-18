@@ -159,6 +159,7 @@ export default function App() {
       });
       const data = await readJson<{ inquiry: Inquiry }>(response);
       if (response.status === 401) {
+        window.sessionStorage.removeItem("smartdesk_admin_token");
         setToken("");
         setItems([]);
         throw new Error("Your admin session has expired. Please sign in again.");
