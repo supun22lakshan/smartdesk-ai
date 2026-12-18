@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import mongoose from "mongoose";
+import { Inquiry } from "./models.js";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import request from "supertest";
 
@@ -111,6 +112,50 @@ test("persists AI inquiries and protects the admin review workflow", async () =>
     assert.equal(fallback.body.inquiry.category, "General");
     assert.match(fallback.body.inquiry.aiResponse, /received and saved/i);
     assert.equal(fallback.body.inquiry.status, "Pending");
+
+    await Inquiry.insertMany(Array.from({ length: 22 }, (_, index) => ({
+      name: `Page Record ${String(index + 1).padStart(2, "0")}`,
+      email: `page-record-${index + 1}@example.test`,
+      message: `This is a pagination test inquiry number ${index + 1}.`,
+      category: index % 2 === 0 ? "Sales" : "Support",
+      aiResponse: "Pagination test response.",
+      status: "Pending",
+      source: "fallback",
+      createdAt: new Date(Date.now() + index * 1000),
+      updatedAt: new Date(Date.now() + index * 1000),
+    })));
+
+    const firstPage = await request(app)
+      .get("/api/inquiries")
+      .set("Authorization", `Bearer ${login.body.token}`);
+    assert.equal(firstPage.status, 200);
+    assert.equal(firstPage.body.inquiries.length, 20);
+    assert.equal(firstPage.body.pagination.page, 1);
+    assert.equal(firstPage.body.pagination.limit, 20);
+    assert.equal(firstPage.body.pagination.total, 24);
+    assert.equal(firstPage.body.pagination.totalPages, 2);
+    assert.equal(firstPage.body.summary.total, 24);
+    assert.equal(firstPage.body.summary.aiProcessed, 1);
+    assert.equal(firstPage.body.summary.fallbackSaved, 23);
+
+    const secondPage = await request(app)
+      .get("/api/inquiries?page=2&limit=20")
+      .set("Authorization", `Bearer ${login.body.token}`);
+    assert.equal(secondPage.status, 200);
+    assert.equal(secondPage.body.inquiries.length, 4);
+    assert.equal(secondPage.body.pagination.page, 2);
+
+    const filteredPage = await request(app)
+      .get("/api/inquiries?category=Sales&status=Pending&search=Page%20Record%2001")
+      .set("Authorization", `Bearer ${login.body.token}`);
+    assert.equal(filteredPage.status, 200);
+    assert.equal(filteredPage.body.pagination.total, 1);
+    assert.equal(filteredPage.body.inquiries[0].name, "Page Record 01");
+
+    const invalidLimit = await request(app)
+      .get("/api/inquiries?limit=51")
+      .set("Authorization", `Bearer ${login.body.token}`);
+    assert.equal(invalidLimit.status, 400);
 
     // A disconnected database must fail before contacting the paid AI provider.
     await mongoose.disconnect();
