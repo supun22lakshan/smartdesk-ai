@@ -49,6 +49,12 @@ export async function requestAiCompletion(
     });
 
     if (!response.ok) {
+      // Log only non-secret diagnostics. Never log request headers, API keys, or provider bodies.
+      console.warn("AI provider returned a non-success HTTP status.", {
+        status: response.status,
+        requestId: response.headers.get("x-request-id") ?? undefined,
+      });
+
       if (response.status === 429) {
         throw Object.assign(
           new Error("AI quota or rate limit reached. Try again later."),
@@ -71,6 +77,10 @@ export async function requestAiCompletion(
     try {
       data = await response.json() as { choices?: { message?: { content?: unknown } }[] };
     } catch {
+      console.warn("AI provider returned a successful status with an unreadable JSON body.", {
+        status: response.status,
+        requestId: response.headers.get("x-request-id") ?? undefined,
+      });
       throw Object.assign(
         new Error("AI provider returned an unreadable response."),
         { status: 502 },
@@ -80,6 +90,10 @@ export async function requestAiCompletion(
     try {
       return parseAiContent(data.choices?.[0]?.message?.content);
     } catch {
+      console.warn("AI provider response did not match the expected completion format.", {
+        status: response.status,
+        requestId: response.headers.get("x-request-id") ?? undefined,
+      });
       throw Object.assign(
         new Error("AI provider returned an invalid response. Please try again later."),
         { status: 502 },
@@ -87,12 +101,18 @@ export async function requestAiCompletion(
     }
   } catch (error) {
     if (error instanceof Error && error.name === "AbortError") {
+      console.warn("AI provider request timed out.");
       throw Object.assign(
         new Error("AI request timed out. Please try again later."),
         { status: 504 },
       );
     }
     if (error && typeof error === "object" && "status" in error) throw error;
+
+    // Keep network diagnostics limited to the error class; messages can contain URLs or other details.
+    console.warn("Could not connect to the AI provider.", {
+      errorName: error instanceof Error ? error.name : "UnknownError",
+    });
     throw Object.assign(
       new Error("Could not connect to the AI provider. Please try again later."),
       { status: 502 },
