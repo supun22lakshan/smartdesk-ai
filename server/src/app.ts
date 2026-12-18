@@ -22,7 +22,12 @@ app.use((_req, res, next) => {
   next();
 });
 app.use(cors({
-  origin: env.CLIENT_ORIGIN,
+  origin: (origin, callback) => {
+    // Allow non-browser/server-to-server requests, but only grant browser CORS
+    // access to the exact configured frontend origin.
+    if (!origin || origin === env.CLIENT_ORIGIN) return callback(null, true);
+    return callback(null, false);
+  },
   methods: ["GET", "POST", "PATCH"],
   allowedHeaders: ["Content-Type", "Authorization"],
 }));
