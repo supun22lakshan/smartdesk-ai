@@ -47,13 +47,22 @@ test("rejects malformed or incomplete provider output", () => {
   );
 });
 
-test("trims and caps the stored AI response", () => {
+test("trims and caps the stored AI response at 1200 characters", () => {
   const parsed = parseAiContent(JSON.stringify({
     category: "General",
     response: `  ${"A".repeat(1500)}  `,
   }));
   assert.equal(parsed.response.length, 1200);
   assert.equal(parsed.response.startsWith("A"), true);
+});
+
+test("limits AI responses to at most 100 words", () => {
+  const parsed = parseAiContent(JSON.stringify({
+    category: "General",
+    response: Array.from({ length: 150 }, (_, index) => `word${index + 1}`).join(" "),
+  }));
+  assert.equal(parsed.response.split(/\\s+/).length, 100);
+  assert.equal(parsed.response.endsWith("word100"), true);
 });
 
 test("sends one authenticated OpenAI-compatible request and parses its result", async () => {
