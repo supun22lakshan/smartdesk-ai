@@ -5,7 +5,7 @@ AI-powered customer inquiry assistant built with React, Vite, TypeScript, Expres
 ## Architecture
 - `client/`: responsive React customer portal and admin workspace.
 - `server/`: Express API, AI orchestration, validation, authentication and persistence.
-- MongoDB stores customer details, inquiry, AI response, category, status, source and timestamps.
+- MongoDB stores customer details, inquiry, AI response, category, status, source and timestamps. New inquiries start with the `Pending` status.
 
 ## Requirements
 Node.js 20.19+, npm 10+, MongoDB, and the MWAPI API key supplied for the assignment.
