@@ -6,7 +6,7 @@ import bcrypt from "bcryptjs";
 import jwt, { type JwtPayload } from "jsonwebtoken";
 import mongoose from "mongoose";
 import { env } from "./config.js";
-import { Inquiry, statuses } from "./models.js";
+import { Inquiry, statuses, categories } from "./models.js";
 import { askAi } from "./ai.js";
 import { adminLoginSchema, inquiryInputSchema, statusInputSchema } from "./validation.js";
 import { getApiErrorResponse } from "./error-response.js";
@@ -94,7 +94,7 @@ app.post("/api/inquiries", publicLimit, asyncRoute(async (req, res) => {
   }
 
   // AI is optional for capture reliability. A provider failure must never discard a valid customer inquiry.
-  let category: typeof import("./models.js").categories[number] = "General";
+  let category: (typeof categories)[number] = "General";
   let aiResponse = "Thank you. Your inquiry has been received and saved for our team to review. An AI-generated response is currently unavailable.";
   let source: "ai" | "fallback" = "fallback";
 
