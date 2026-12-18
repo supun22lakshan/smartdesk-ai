@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { statuses } from "./models.js";
+import { categories, statuses } from "./models.js";
 
 export const inquiryInputSchema = z.object({
   name: z.string().trim().min(2).max(80),
@@ -14,4 +14,13 @@ export const adminLoginSchema = z.object({
 
 export const statusInputSchema = z.object({
   status: z.enum(statuses),
+}).strict();
+
+
+export const inquiryListQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).max(100000).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+  category: z.enum(categories).optional(),
+  status: z.enum(statuses).optional(),
+  search: z.string().trim().max(120).optional(),
 }).strict();
