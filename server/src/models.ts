@@ -1,7 +1,7 @@
 import { Schema, model } from "mongoose";
 
 export const categories = ["Sales", "Support", "General", "Complaint"] as const;
-export const statuses = ["Open", "In Progress", "Resolved"] as const;
+export const statuses = ["Pending", "Open", "In Progress", "Resolved"] as const;
 
 const inquirySchema = new Schema(
   {
