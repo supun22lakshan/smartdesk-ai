@@ -152,6 +152,13 @@ test("persists AI inquiries and protects the admin review workflow", async () =>
     assert.equal(filteredPage.body.pagination.total, 1);
     assert.equal(filteredPage.body.inquiries[0].name, "Page Record 01");
 
+    const categorySearch = await request(app)
+      .get("/api/inquiries?search=Sales")
+      .set("Authorization", `Bearer ${login.body.token}`);
+    assert.equal(categorySearch.status, 200);
+    assert.equal(categorySearch.body.pagination.total, 11);
+    assert.ok(categorySearch.body.inquiries.every((item: { category: string }) => item.category === "Sales"));
+
     const invalidLimit = await request(app)
       .get("/api/inquiries?limit=51")
       .set("Authorization", `Bearer ${login.body.token}`);
