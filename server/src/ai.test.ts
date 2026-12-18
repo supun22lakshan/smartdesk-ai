@@ -61,7 +61,7 @@ test("limits AI responses to at most 100 words", () => {
     category: "General",
     response: Array.from({ length: 150 }, (_, index) => `word${index + 1}`).join(" "),
   }));
-  assert.equal(parsed.response.split(/\\s+/).length, 100);
+  assert.equal(parsed.response.split(/\s+/).length, 100);
   assert.equal(parsed.response.endsWith("word100"), true);
 });
 
