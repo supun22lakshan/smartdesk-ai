@@ -108,7 +108,7 @@ app.post("/api/inquiries", publicLimit, asyncRoute(async (req, res) => {
     email: input.email.toLowerCase(),
     category: ai.category,
     aiResponse: ai.response,
-    status: "Open",
+    status: "Pending",
     source: "ai",
   });
   return res.status(201).json({ inquiry });
