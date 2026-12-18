@@ -12,19 +12,15 @@ import { adminLoginSchema, inquiryInputSchema, statusInputSchema } from "./valid
 import { getApiErrorResponse } from "./error-response.js";
 
 export const app = express();
-// Render terminates TLS and forwards one trusted proxy hop in front of the service.
 if (env.NODE_ENV === "production") app.set("trust proxy", 1);
 app.disable("x-powered-by");
 app.use(helmet());
-// Inquiry records contain personal information; prevent browser and intermediary caching.
 app.use((_req, res, next) => {
   res.setHeader("Cache-Control", "no-store");
   next();
 });
 app.use(cors({
   origin: (origin, callback) => {
-    // Allow non-browser/server-to-server requests, but only grant browser CORS
-    // access to the exact configured frontend origin.
     if (!origin || origin === env.CLIENT_ORIGIN) return callback(null, true);
     return callback(null, false);
   },
@@ -78,13 +74,11 @@ app.get("/api/health", (_req, res) => {
 
 app.post("/api/auth/login", authLimit, asyncRoute(async (req, res) => {
   const input = adminLoginSchema.parse(req.body);
-
   const validEmail = input.email.toLowerCase() === env.ADMIN_EMAIL.toLowerCase();
   const validPassword = await bcrypt.compare(input.password, adminPasswordHash);
   if (!validEmail || !validPassword) {
     return res.status(401).json({ message: "Invalid email or password." });
   }
-
   const token = jwt.sign(
     { email: env.ADMIN_EMAIL },
     env.JWT_SECRET,
@@ -95,21 +89,34 @@ app.post("/api/auth/login", authLimit, asyncRoute(async (req, res) => {
 
 app.post("/api/inquiries", publicLimit, asyncRoute(async (req, res) => {
   const input = inquiryInputSchema.parse(req.body);
-
-  // Avoid spending AI quota when MongoDB is already unavailable.
   if (mongoose.connection.readyState !== 1) {
     return res.status(503).json({ message: "The inquiry service is temporarily unavailable. Please try again shortly." });
   }
 
-  // One provider request per valid inquiry. Never fabricate an AI response on failure.
-  const ai = await askAi(input.message);
+  // AI is optional for capture reliability. A provider failure must never discard a valid customer inquiry.
+  let category: typeof import("./models.js").categories[number] = "General";
+  let aiResponse = "Thank you. Your inquiry has been received and saved for our team to review. An AI-generated response is currently unavailable.";
+  let source: "ai" | "fallback" = "fallback";
+
+  if (env.AI_API_KEY && env.AI_MODEL) {
+    try {
+      const ai = await askAi(input.message);
+      category = ai.category;
+      aiResponse = ai.response;
+      source = "ai";
+    } catch {
+      // Do not expose provider errors or credentials to customers; retain the inquiry in fallback mode.
+      console.warn("AI processing was unavailable; inquiry will be saved using fallback mode.");
+    }
+  }
+
   const inquiry = await Inquiry.create({
     ...input,
     email: input.email.toLowerCase(),
-    category: ai.category,
-    aiResponse: ai.response,
+    category,
+    aiResponse,
     status: "Pending",
-    source: "ai",
+    source,
   });
   return res.status(201).json({ inquiry });
 }));
@@ -124,7 +131,6 @@ app.patch("/api/inquiries/:id/status", protect, asyncRoute(async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) {
     return res.status(400).json({ message: "Invalid inquiry ID." });
   }
-
   const inquiry = await Inquiry.findByIdAndUpdate(
     req.params.id,
     { status },
@@ -135,7 +141,6 @@ app.patch("/api/inquiries/:id/status", protect, asyncRoute(async (req, res) => {
 }));
 
 app.use((_req, res) => res.status(404).json({ message: "Route not found." }));
-
 app.use((
   error: unknown,
   _req: express.Request,
