@@ -66,4 +66,6 @@ The configured endpoint is `https://api.mwapi.dev/v1/chat/completions` and the c
 - [x] Automated AI response parser and provider-failure tests.
 - [x] MongoDB Memory Server integration test for inquiry persistence and admin review workflow.
 - [ ] Controlled MWAPI live verification (only with approval).
-- [ ] Deployment, demo recording and final report.
+- [x] Deployment: Vercel frontend, Render API and MongoDB persistence verified; admin status updates persist after refresh.
+- [ ] Live MWAPI AI verification: blocked by the provider returning `model_not_found` for the configured model in the supplied key group. Do not claim the AI integration is live until a genuine response is verified.
+- [ ] Demo recording and final submission: record the genuine AI workflow only after provider compatibility is resolved; otherwise clearly disclose the fallback limitation.
