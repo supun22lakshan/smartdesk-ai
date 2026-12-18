@@ -55,3 +55,9 @@
 .fallback-tag{background:#fff0ee;color:#b64b43}
 .inquiry-group .record:last-child{padding-bottom:0}
 @media(max-width:560px){.processing-stats{grid-template-columns:1fr}.inquiry-group{padding:12px}.group-heading h3{font-size:13px}}
+
+/* Server-backed inquiry pagination */
+.pagination-controls{display:flex;align-items:center;justify-content:center;gap:14px;margin:18px 0;padding:12px;background:#f7faf8;border:1px solid #e6eee8;border-radius:10px}
+.pagination-controls button{border:1px solid #dce8df;background:#fff;color:#365d49;padding:8px 13px}
+.pagination-controls button:disabled{opacity:.45;cursor:not-allowed}
+.pagination-controls span{font-size:12px;font-weight:700;color:#5e7165}
