@@ -26,7 +26,7 @@ test("enforces admin login input bounds", () => {
 });
 
 test("allows only supported inquiry statuses", () => {
-  for (const status of ["Open", "In Progress", "Resolved"]) {
+  for (const status of ["Pending", "Open", "In Progress", "Resolved"]) {
     assert.equal(statusInputSchema.safeParse({ status }).success, true);
   }
   assert.equal(statusInputSchema.safeParse({ status: "Closed" }).success, false);
