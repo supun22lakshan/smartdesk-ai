@@ -127,10 +127,7 @@ app.get("/api/inquiries", protect, asyncRoute(async (req, res) => {
   if (query.category) filter.category = query.category;
   if (query.status) filter.status = query.status;
   if (query.search) {
-    const escaped = query.search.replace(/[.*+?^${}()|[\]\\]/g, "\\app.get("/api/inquiries", protect, asyncRoute(async (_req, res) => {
-  const inquiries = await Inquiry.find().sort({ createdAt: -1 }).limit(200).lean();
-  return res.json({ inquiries });
-}));");
+    const escaped = query.search.replace(/[.*+?^$()|[\\]\\\\]/g, "\\$&");
     filter.$or = [
       { name: { $regex: escaped, $options: "i" } },
       { email: { $regex: escaped, $options: "i" } },
@@ -173,7 +170,6 @@ app.get("/api/inquiries", protect, asyncRoute(async (req, res) => {
     },
   });
 }));
-
 app.patch("/api/inquiries/:id/status", protect, asyncRoute(async (req, res) => {
   const { status } = statusInputSchema.parse(req.body);
   if (!mongoose.isValidObjectId(req.params.id)) {
