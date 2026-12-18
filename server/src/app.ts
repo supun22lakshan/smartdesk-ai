@@ -127,7 +127,7 @@ app.get("/api/inquiries", protect, asyncRoute(async (req, res) => {
   if (query.category) filter.category = query.category;
   if (query.status) filter.status = query.status;
   if (query.search) {
-    const escaped = query.search.replace(/[.*+?^${}()|[\\]\\]/g, "\\    const escaped = query.search.replace(/[.*+?^$()|[\\]\\\\]/g, "\\$&");");
+    const escaped = [...query.search].map((character) => ".*+?^${}()|[]\\".includes(character) ? "\\" + character : character).join("");
     filter.$or = [
       { name: { $regex: escaped, $options: "i" } },
       { email: { $regex: escaped, $options: "i" } },
