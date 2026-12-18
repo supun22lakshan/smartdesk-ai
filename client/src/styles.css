@@ -61,3 +61,9 @@
 .pagination-controls button{border:1px solid #dce8df;background:#fff;color:#365d49;padding:8px 13px}
 .pagination-controls button:disabled{opacity:.45;cursor:not-allowed}
 .pagination-controls span{font-size:12px;font-weight:700;color:#5e7165}
+
+
+/* Explicit admin search action */
+.search-button{border:1px solid #cfe2d5;background:#eaf4ed;color:#2e6f50;border-radius:8px;padding:10px 13px;font:700 12px 'DM Sans';white-space:nowrap}
+.search-button:disabled{opacity:.55;cursor:wait}
+@media(max-width:560px){.search-button{flex:1}}
