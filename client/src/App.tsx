@@ -99,7 +99,7 @@ export default function App() {
     setError("");
 
     try {
-      const response = await fetch(inquiryQueryUrl(nextPage, category, status, search), {
+      const response = await fetch(`${API}/inquiries`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),
