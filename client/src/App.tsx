@@ -164,7 +164,7 @@ export default function App() {
     setError("");
 
     try {
-      const response = await fetch(`${API}/inquiries`, {
+      const response = await fetch(inquiryQueryUrl(nextPage, category, status, search), {
         headers: { Authorization: `Bearer ${authToken}` },
       });
       const data = await readJson<InquiryListResponse>(response);
