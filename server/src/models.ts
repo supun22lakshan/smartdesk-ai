@@ -37,7 +37,7 @@ const inquirySchema = new Schema(
     status: {
       type: String,
       enum: statuses,
-      default: "Open",
+      default: "Pending",
       index: true,
     },
     source: {
