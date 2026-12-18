@@ -13,10 +13,10 @@ type FetchLike = typeof fetch;
 function safeDiagnosticText(value: unknown): string | undefined {
   if (typeof value !== "string" || !value.trim()) return undefined;
   return value
-    .replace(/Bearer\\s+\\S+/gi, "Bearer [redacted]")
+    .replace(/Bearer\s+\S+/gi, "Bearer [redacted]")
     .replace(/(?:sk|key|token)[_-][A-Za-z0-9._-]{10,}/gi, "[redacted]")
-    .replace(/https?:\\/\\/\\S+/gi, "[url]")
-    .replace(/[\\r\\n\\t]+/g, " ")
+    .replace(/https?:\/\/\S+/gi, "[url]")
+    .replace(/[\r\n\t]+/g, " ")
     .trim()
     .slice(0, 180);
 }
