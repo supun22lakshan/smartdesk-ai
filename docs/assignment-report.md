@@ -1,7 +1,7 @@
 # SmartDesk AI — Assignment Technical Report
 
 **Project:** SmartDesk AI — AI Customer Inquiry Assistant  
-**Implementation branch:** `react-rebuild`  
+**Implementation branch:** `main` (the former `react-rebuild` branch is retained as a backup)  
 **Stack:** React, Vite, TypeScript, Node.js, Express, MongoDB/Mongoose, MWAPI gateway
 
 ## 1. Problem and solution
@@ -46,4 +46,4 @@ The following must be completed before this report is treated as the final live-
 No live AI call, database connection, or public deployment is claimed by this report until those checks have actually passed.
 
 ## 7. Repository
-Source code and CI history: https://github.com/supun22lakshan/smartdesk-ai/tree/react-rebuild
+Source code and CI history: https://github.com/supun22lakshan/smartdesk-ai/tree/main
