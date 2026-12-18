@@ -1,5 +1,10 @@
-import "dotenv/config";
+import dotenv from "dotenv";
+import { fileURLToPath } from "node:url";
 import { z } from "zod";
+
+// Load the project-root .env in local development. Render-provided environment
+// variables take precedence because dotenv does not overwrite existing values.
+dotenv.config({ path: fileURLToPath(new URL("../../.env", import.meta.url)) });
 
 const configSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
