@@ -1,7 +1,19 @@
-node_modules
-dist
+# Dependencies and generated build output
+node_modules/
+dist/
+build/
+out/
+.next/
+.vercel/
+coverage/
+*.tsbuildinfo
+
+# Local environment and secrets
 .env
 .env.*
 !.env.example
-coverage
+
+# Logs and operating-system files
 *.log
+.DS_Store
+Thumbs.db
