@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 
 type Category = "Sales" | "Support" | "General" | "Complaint";
-type Status = "Open" | "In Progress" | "Resolved";
+type Status = "Pending" | "Open" | "In Progress" | "Resolved";
 type Inquiry = {
   _id: string;
   name: string;
@@ -365,6 +365,10 @@ export default function App() {
                     <b>{items.length}</b>
                   </div>
                   <div>
+                    <small>Pending</small>
+                    <b>{items.filter((item) => item.status === "Pending").length}</b>
+                  </div>
+                  <div>
                     <small>Open</small>
                     <b>{items.filter((item) => item.status === "Open").length}</b>
                   </div>
@@ -413,6 +417,7 @@ export default function App() {
                       onChange={(event) => setStatusFilter(event.target.value)}
                     >
                       <option>All</option>
+                      <option>Pending</option>
                       <option>Open</option>
                       <option>In Progress</option>
                       <option>Resolved</option>
@@ -445,6 +450,7 @@ export default function App() {
                           void updateStatus(item._id, event.target.value as Status)
                         }
                       >
+                        <option>Pending</option>
                         <option>Open</option>
                         <option>In Progress</option>
                         <option>Resolved</option>
