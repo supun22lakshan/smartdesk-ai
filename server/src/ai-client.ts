@@ -10,6 +10,43 @@ export type AiClientConfig = {
 
 type FetchLike = typeof fetch;
 
+function safeDiagnosticText(value: unknown): string | undefined {
+  if (typeof value !== "string" || !value.trim()) return undefined;
+  return value
+    .replace(/Bearer\\s+\\S+/gi, "Bearer [redacted]")
+    .replace(/(?:sk|key|token)[_-][A-Za-z0-9._-]{10,}/gi, "[redacted]")
+    .replace(/https?:\\/\\/\\S+/gi, "[url]")
+    .replace(/[\\r\\n\\t]+/g, " ")
+    .trim()
+    .slice(0, 180);
+}
+
+async function readSafeProviderDiagnostics(response: Response): Promise<{
+  providerCode?: string;
+  providerType?: string;
+  providerMessage?: string;
+}> {
+  try {
+    const body: unknown = await response.json();
+    if (!body || typeof body !== "object") return {};
+    const root = body as Record<string, unknown>;
+    const error = root.error && typeof root.error === "object"
+      ? root.error as Record<string, unknown>
+      : root;
+    const code = safeDiagnosticText(error.code);
+    const type = safeDiagnosticText(error.type);
+    const message = safeDiagnosticText(error.message);
+    return {
+      ...(code ? { providerCode: code } : {}),
+      ...(type ? { providerType: type } : {}),
+      ...(message ? { providerMessage: message } : {}),
+    };
+  } catch {
+    // A non-JSON provider response is deliberately not logged.
+    return {};
+  }
+}
+
 export async function requestAiCompletion(
   message: string,
   config: AiClientConfig,
@@ -49,10 +86,12 @@ export async function requestAiCompletion(
     });
 
     if (!response.ok) {
-      // Log only non-secret diagnostics. Never log request headers, API keys, or provider bodies.
+      // Extract only structured error fields. Never log raw provider bodies, headers, or credentials.
+      const providerDiagnostics = await readSafeProviderDiagnostics(response);
       console.warn("AI provider returned a non-success HTTP status.", {
         status: response.status,
         requestId: response.headers.get("x-request-id") ?? undefined,
+        ...providerDiagnostics,
       });
 
       if (response.status === 429) {
