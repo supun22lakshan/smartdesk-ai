@@ -8,7 +8,7 @@ import mongoose from "mongoose";
 import { env } from "./config.js";
 import { Inquiry, statuses, categories } from "./models.js";
 import { askAi } from "./ai.js";
-import { adminLoginSchema, inquiryInputSchema, statusInputSchema } from "./validation.js";
+import { adminLoginSchema, inquiryInputSchema, inquiryListQuerySchema, statusInputSchema } from "./validation.js";
 import { getApiErrorResponse } from "./error-response.js";
 
 export const app = express();
@@ -127,7 +127,7 @@ app.get("/api/inquiries", protect, asyncRoute(async (req, res) => {
   if (query.category) filter.category = query.category;
   if (query.status) filter.status = query.status;
   if (query.search) {
-    const escaped = query.search.replace(/[.*+?^$()|[\\]\\\\]/g, "\\$&");
+    const escaped = query.search.replace(/[.*+?^${}()|[\\]\\]/g, "\\    const escaped = query.search.replace(/[.*+?^$()|[\\]\\\\]/g, "\\$&");");
     filter.$or = [
       { name: { $regex: escaped, $options: "i" } },
       { email: { $regex: escaped, $options: "i" } },
