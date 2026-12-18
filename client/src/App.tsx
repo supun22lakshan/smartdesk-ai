@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 type Category = "Sales" | "Support" | "General" | "Complaint";
 type Status = "Pending" | "Open" | "In Progress" | "Resolved";
@@ -41,6 +41,18 @@ export default function App() {
   const [categoryFilter, setCategoryFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
   const [searchTerm, setSearchTerm] = useState("");
+
+  // Keep the admin workspace route and login session across page reloads.
+  useEffect(() => {
+    if (window.location.hash !== "#admin") return;
+
+    setAdmin(true);
+    const savedToken = window.sessionStorage.getItem("smartdesk_admin_token");
+    if (savedToken) {
+      setToken(savedToken);
+      void refreshInquiries(savedToken);
+    }
+  }, []);
 
   const filteredItems = items.filter((item) => {
     const matchesCategory = categoryFilter === "All" || item.category === categoryFilter;
@@ -98,6 +110,7 @@ export default function App() {
       }
 
       setItems(inquiriesData.inquiries);
+      window.sessionStorage.setItem("smartdesk_admin_token", loginData.token);
       setToken(loginData.token);
       setCredentials({ email: "", password: "" });
     } catch (requestError) {
@@ -117,6 +130,7 @@ export default function App() {
       });
       const data = await readJson<{ inquiries: Inquiry[] }>(response);
       if (response.status === 401) {
+        window.sessionStorage.removeItem("smartdesk_admin_token");
         setToken("");
         setItems([]);
         throw new Error("Your admin session has expired. Please sign in again.");
@@ -162,6 +176,7 @@ export default function App() {
   }
 
   function signOut() {
+    window.sessionStorage.removeItem("smartdesk_admin_token");
     setToken("");
     setItems([]);
     setError("");
@@ -178,6 +193,7 @@ export default function App() {
           type="button"
           onClick={() => {
             signOut();
+            window.location.hash = "";
             setAdmin(false);
           }}
           aria-label="SmartDesk AI customer home"
@@ -191,6 +207,7 @@ export default function App() {
             aria-current={!admin ? "page" : undefined}
             onClick={() => {
               signOut();
+              window.location.hash = "";
               setAdmin(false);
             }}
           >
@@ -201,6 +218,7 @@ export default function App() {
             type="button"
             aria-current={admin ? "page" : undefined}
             onClick={() => {
+              window.location.hash = "admin";
               setAdmin(true);
               setError("");
             }}
