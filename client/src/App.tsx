@@ -15,6 +15,16 @@ type Inquiry = {
 };
 
 type ApiMessage = { message?: string };
+type InquiryListResponse = {
+  inquiries: Inquiry[];
+  pagination: { page: number; limit: number; total: number; totalPages: number };
+  summary: {
+    total: number;
+    byStatus: Record<Status, number>;
+    aiProcessed: number;
+    fallbackSaved: number;
+  };
+};
 const API = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
 async function readJson<T>(response: Response): Promise<T & ApiMessage> {
@@ -30,6 +40,14 @@ export default function App() {
   const [admin, setAdmin] = useState(false);
   const [token, setToken] = useState("");
   const [items, setItems] = useState<Inquiry[]>([]);
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState({ page: 1, limit: 20, total: 0, totalPages: 1 });
+  const [summary, setSummary] = useState<InquiryListResponse["summary"]>({
+    total: 0,
+    byStatus: { Pending: 0, Open: 0, "In Progress": 0, Resolved: 0 },
+    aiProcessed: 0,
+    fallbackSaved: 0,
+  });
   const [customerBusy, setCustomerBusy] = useState(false);
   const [adminBusy, setAdminBusy] = useState(false);
   const [updatingId, setUpdatingId] = useState("");
@@ -54,6 +72,14 @@ export default function App() {
       void refreshInquiries(savedToken);
     }
   }, []);
+
+  function inquiryQueryUrl(nextPage: number, category = categoryFilter, status = statusFilter, search = searchTerm) {
+    const params = new URLSearchParams({ page: String(nextPage), limit: "20" });
+    if (category !== "All") params.set("category", category);
+    if (status !== "All") params.set("status", status);
+    if (search.trim()) params.set("search", search.trim());
+    return `${API}/inquiries?${params.toString()}`;
+  }
 
   const filteredItems = items.filter((item) => {
     const matchesCategory = categoryFilter === "All" || item.category === categoryFilter;
@@ -105,15 +131,18 @@ export default function App() {
       const loginData = await readJson<{ token: string }>(loginResponse);
       if (!loginResponse.ok) throw new Error(loginData.message || "Sign-in failed.");
 
-      const inquiriesResponse = await fetch(`${API}/inquiries`, {
+      const inquiriesResponse = await fetch(inquiryQueryUrl(1), {
         headers: { Authorization: `Bearer ${loginData.token}` },
       });
-      const inquiriesData = await readJson<{ inquiries: Inquiry[] }>(inquiriesResponse);
+      const inquiriesData = await readJson<InquiryListResponse>(inquiriesResponse);
       if (!inquiriesResponse.ok) {
         throw new Error(inquiriesData.message || "Unable to load inquiries.");
       }
 
       setItems(inquiriesData.inquiries);
+      setPage(inquiriesData.pagination.page);
+      setPagination(inquiriesData.pagination);
+      setSummary(inquiriesData.summary);
       window.sessionStorage.setItem("smartdesk_admin_token", loginData.token);
       setToken(loginData.token);
       setCredentials({ email: "", password: "" });
@@ -124,23 +153,34 @@ export default function App() {
     }
   }
 
-  async function refreshInquiries(authToken: string) {
+  async function refreshInquiries(
+    authToken: string,
+    nextPage = page,
+    category = categoryFilter,
+    status = statusFilter,
+    search = searchTerm,
+  ) {
     setRefreshing(true);
     setError("");
 
     try {
-      const response = await fetch(`${API}/inquiries`, {
+      const response = await fetch(inquiryQueryUrl(nextPage, category, status, search), {
         headers: { Authorization: `Bearer ${authToken}` },
       });
-      const data = await readJson<{ inquiries: Inquiry[] }>(response);
+      const data = await readJson<InquiryListResponse>(response);
       if (response.status === 401) {
         window.sessionStorage.removeItem("smartdesk_admin_token");
         setToken("");
         setItems([]);
+        setPagination({ page: 1, limit: 20, total: 0, totalPages: 1 });
+        setSummary({ total: 0, byStatus: { Pending: 0, Open: 0, "In Progress": 0, Resolved: 0 }, aiProcessed: 0, fallbackSaved: 0 });
         throw new Error("Your admin session has expired. Please sign in again.");
       }
       if (!response.ok) throw new Error(data.message || "Unable to refresh inquiries.");
       setItems(data.inquiries);
+      setPage(data.pagination.page);
+      setPagination(data.pagination);
+      setSummary(data.summary);
     } catch (requestError) {
       setError(errorMessage(requestError, "Unable to refresh inquiries."));
     } finally {
@@ -173,6 +213,7 @@ export default function App() {
       setItems((previous) =>
         previous.map((item) => (item._id === id ? data.inquiry : item)),
       );
+      await refreshInquiries(token);
     } catch (requestError) {
       setError(errorMessage(requestError, "Status update failed."));
     } finally {
@@ -184,6 +225,9 @@ export default function App() {
     window.sessionStorage.removeItem("smartdesk_admin_token");
     setToken("");
     setItems([]);
+    setPage(1);
+    setPagination({ page: 1, limit: 20, total: 0, totalPages: 1 });
+    setSummary({ total: 0, byStatus: { Pending: 0, Open: 0, "In Progress": 0, Resolved: 0 }, aiProcessed: 0, fallbackSaved: 0 });
     setError("");
     setCategoryFilter("All");
     setStatusFilter("All");
@@ -401,38 +445,38 @@ export default function App() {
                 <div className="stats" aria-label="Inquiry status summary">
                   <div>
                     <small>Total inquiries</small>
-                    <b>{items.length}</b>
+                    <b>{summary.total}</b>
                   </div>
                   <div>
                     <small>Pending</small>
-                    <b>{items.filter((item) => item.status === "Pending").length}</b>
+                    <b>{summary.byStatus.Pending}</b>
                   </div>
                   <div>
                     <small>Open</small>
-                    <b>{items.filter((item) => item.status === "Open").length}</b>
+                    <b>{summary.byStatus.Open}</b>
                   </div>
                   <div>
                     <small>In progress</small>
-                    <b>{items.filter((item) => item.status === "In Progress").length}</b>
+                    <b>{summary.byStatus["In Progress"]}</b>
                   </div>
                   <div>
                     <small>Resolved</small>
-                    <b>{items.filter((item) => item.status === "Resolved").length}</b>
+                    <b>{summary.byStatus.Resolved}</b>
                   </div>
                 </div>
 
                 {error && <div className="error" role="alert">{error}</div>}
 
                 <div className="processing-stats" aria-label="AI processing summary">
-                  <div className="processing-card ai-card"><small>AI PROCESSED</small><b>{items.filter((item) => item.source === "ai").length}</b><span>Successfully answered by AI</span></div>
-                  <div className="processing-card fallback-card"><small>STANDARD / FALLBACK SAVED</small><b>{items.filter((item) => item.source !== "ai").length}</b><span>Safely stored without an AI response</span></div>
+                  <div className="processing-card ai-card"><small>AI PROCESSED</small><b>{summary.aiProcessed}</b><span>Successfully answered by AI</span></div>
+                  <div className="processing-card fallback-card"><small>STANDARD / FALLBACK SAVED</small><b>{summary.fallbackSaved}</b><span>Safely stored without an AI response</span></div>
                 </div>
 
                 <div className="list-heading">
                   <div>
                     <h3>Customer conversations</h3>
                     <small className="result-count">
-                      Showing {filteredItems.length} of {items.length} loaded inquiries
+                      Showing {filteredItems.length} on this page · {pagination.total} matching inquiries
                     </small>
                   </div>
                   <div className="filters">
@@ -442,12 +486,12 @@ export default function App() {
                       aria-label="Search customer inquiries"
                       placeholder="Search conversations..."
                       value={searchTerm}
-                      onChange={(event) => setSearchTerm(event.target.value)}
+                      onChange={(event) => { const value = event.target.value; setSearchTerm(value); void refreshInquiries(token, 1, categoryFilter, statusFilter, value); }}
                     />
                     <select
                       aria-label="Filter by category"
                       value={categoryFilter}
-                      onChange={(event) => setCategoryFilter(event.target.value)}
+                      onChange={(event) => { const value = event.target.value; setCategoryFilter(value); void refreshInquiries(token, 1, value, statusFilter, searchTerm); }}
                     >
                       <option>All</option>
                       <option>Sales</option>
@@ -458,7 +502,7 @@ export default function App() {
                     <select
                       aria-label="Filter by status"
                       value={statusFilter}
-                      onChange={(event) => setStatusFilter(event.target.value)}
+                      onChange={(event) => { const value = event.target.value; setStatusFilter(value); void refreshInquiries(token, 1, categoryFilter, value, searchTerm); }}
                     >
                       <option>All</option>
                       <option>Pending</option>
@@ -467,6 +511,12 @@ export default function App() {
                       <option>Resolved</option>
                     </select>
                   </div>
+                </div>
+
+                <div className="pagination-controls" aria-label="Inquiry pagination">
+                  <button type="button" onClick={() => void refreshInquiries(token, page - 1)} disabled={refreshing || page <= 1}>← Previous</button>
+                  <span>Page {pagination.page} of {pagination.totalPages}</span>
+                  <button type="button" onClick={() => void refreshInquiries(token, page + 1)} disabled={refreshing || page >= pagination.totalPages}>Next →</button>
                 </div>
 
                 <div className="inquiry-groups">

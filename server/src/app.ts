@@ -8,7 +8,7 @@ import mongoose from "mongoose";
 import { env } from "./config.js";
 import { Inquiry, statuses, categories } from "./models.js";
 import { askAi } from "./ai.js";
-import { adminLoginSchema, inquiryInputSchema, statusInputSchema } from "./validation.js";
+import { adminLoginSchema, inquiryInputSchema, inquiryListQuerySchema, statusInputSchema } from "./validation.js";
 import { getApiErrorResponse } from "./error-response.js";
 
 export const app = express();
@@ -121,11 +121,55 @@ app.post("/api/inquiries", publicLimit, asyncRoute(async (req, res) => {
   return res.status(201).json({ inquiry });
 }));
 
-app.get("/api/inquiries", protect, asyncRoute(async (_req, res) => {
-  const inquiries = await Inquiry.find().sort({ createdAt: -1 }).limit(200).lean();
-  return res.json({ inquiries });
-}));
+app.get("/api/inquiries", protect, asyncRoute(async (req, res) => {
+  const query = inquiryListQuerySchema.parse(req.query);
+  const filter: Record<string, unknown> = {};
+  if (query.category) filter.category = query.category;
+  if (query.status) filter.status = query.status;
+  if (query.search) {
+    const escaped = [...query.search].map((character) => ".*+?^${}()|[]\\".includes(character) ? "\\" + character : character).join("");
+    filter.$or = [
+      { name: { $regex: escaped, $options: "i" } },
+      { email: { $regex: escaped, $options: "i" } },
+      { message: { $regex: escaped, $options: "i" } },
+      { aiResponse: { $regex: escaped, $options: "i" } },
+    ];
+  }
 
+  const skip = (query.page - 1) * query.limit;
+  const [inquiries, total, grouped] = await Promise.all([
+    Inquiry.find(filter).sort({ createdAt: -1, _id: -1 }).skip(skip).limit(query.limit).lean(),
+    Inquiry.countDocuments(filter),
+    Inquiry.aggregate([
+      { $group: { _id: { status: "$status", source: "$source" }, count: { $sum: 1 } } },
+    ]),
+  ]);
+
+  const byStatus = Object.fromEntries(statuses.map((status) => [status, 0])) as Record<(typeof statuses)[number], number>;
+  let aiProcessed = 0;
+  let fallbackSaved = 0;
+  for (const row of grouped) {
+    if (row._id.status in byStatus) byStatus[row._id.status as (typeof statuses)[number]] += row.count;
+    if (row._id.source === "ai") aiProcessed += row.count;
+    else fallbackSaved += row.count;
+  }
+
+  return res.json({
+    inquiries,
+    pagination: {
+      page: query.page,
+      limit: query.limit,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / query.limit)),
+    },
+    summary: {
+      total: Object.values(byStatus).reduce((sum, count) => sum + count, 0),
+      byStatus,
+      aiProcessed,
+      fallbackSaved,
+    },
+  });
+}));
 app.patch("/api/inquiries/:id/status", protect, asyncRoute(async (req, res) => {
   const { status } = statusInputSchema.parse(req.body);
   if (!mongoose.isValidObjectId(req.params.id)) {
