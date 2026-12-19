@@ -326,3 +326,49 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
   .source-filter-panel{padding:12px}
   .source-filter-button{padding:9px}
 }
+
+
+/* Refined inquiry search and filter controls */
+.filter-toolbar{
+  display:grid;grid-template-columns:minmax(220px,1fr) 118px minmax(145px,165px) minmax(145px,165px);
+  align-items:end;gap:12px;padding:16px;border:1px solid #dce7e0;border-radius:14px;
+  background:#fff;box-shadow:0 5px 18px rgba(31,61,48,.045)
+}
+.inquiry-search-control,.filter-control-group{display:grid;gap:7px;min-width:0}
+.inquiry-search-control>label,.filter-control-group>label{
+  color:#486357;font-size:11px;font-weight:800;letter-spacing:.01em
+}
+.search-input,.filter-toolbar select{
+  width:100%;min-width:0;height:46px;padding:0 14px;border:1px solid #d7e2db;border-radius:9px;
+  background:#fbfdfb;color:#29483d;font-size:13px;font-weight:550;outline:none;
+  transition:border-color .18s,box-shadow .18s,background .18s
+}
+.search-input::placeholder{color:#9aa9a0;font-size:12px;font-weight:450}
+.search-input:focus,.filter-toolbar select:focus{
+  border-color:#16836a;background:#fff;box-shadow:0 0 0 3px rgba(22,131,106,.12)
+}
+.filter-toolbar select{cursor:pointer;padding-right:32px}
+.filter-search{
+  display:flex;align-items:center;justify-content:center;gap:7px;height:46px;padding:0 17px;
+  border:1px solid #126b58;border-radius:9px;background:#126b58;color:#fff;
+  font-size:13px;font-weight:800;letter-spacing:.01em;cursor:pointer;
+  box-shadow:0 4px 10px rgba(18,107,88,.14);transition:background .18s,transform .18s,box-shadow .18s
+}
+.filter-search span{font-size:19px;line-height:1}
+.filter-search:hover:not(:disabled){background:#0d5949;transform:translateY(-1px);box-shadow:0 7px 15px rgba(18,107,88,.2)}
+.filter-search:disabled{opacity:.6;cursor:wait}
+.filter-search:focus-visible,.filter-toolbar select:focus-visible,.search-input:focus-visible{
+  outline:3px solid rgba(22,131,106,.2);outline-offset:2px
+}
+@media(max-width:900px){
+  .filter-toolbar{grid-template-columns:minmax(0,1fr) minmax(130px,1fr);gap:12px}
+  .inquiry-search-control{grid-column:1/-1}
+  .filter-search{grid-column:1/-1;grid-row:2}
+}
+@media(max-width:560px){
+  .filter-toolbar{grid-template-columns:1fr;padding:13px;gap:11px}
+  .inquiry-search-control,.filter-search,.filter-control-group{grid-column:1}
+  .filter-search{grid-row:auto;min-height:46px}
+  .search-input,.filter-toolbar select{height:48px;font-size:14px}
+  .inquiry-search-control>label,.filter-control-group>label{font-size:12px}
+}
