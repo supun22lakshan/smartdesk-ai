@@ -146,3 +146,21 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .detail-message small,.detail-response small{font-size:9px;font-weight:800;letter-spacing:.8px;color:#6e8077}
 .detail-message p,.detail-response p{margin:8px 0 0;color:#344d5b;font-size:13px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:620px){.category-overview{padding:14px}.category-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.category-tile{padding:10px}.inquiry-detail{padding:16px}.detail-meta{gap:6px}}
+
+
+/* Admin analytics and in-page workspace navigation */
+.workspace-shortcuts{display:flex;align-items:center;gap:7px;margin:18px 0 4px;padding:6px;border:1px solid #e7edf0;border-radius:12px;background:#f8fafb;width:max-content;max-width:100%}
+.workspace-shortcuts button{padding:9px 13px;border-radius:8px;color:#526878;font-size:11px;font-weight:800}
+.workspace-shortcuts button:hover{background:#e8f3ed;color:#17694f}
+.status-analytics{margin:22px 0;padding:20px;border:1px solid #e3ebef;border-radius:15px;background:linear-gradient(145deg,#fff,#f8fbfc)}
+.analytics-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:18px}
+.analytics-heading label{color:#39836a;font-size:9px;font-weight:800;letter-spacing:1px}
+.analytics-heading h3{margin:6px 0 0;color:#203847;font:800 17px Manrope}
+.analytics-heading>span{color:#819087;font-size:10px;font-weight:700}
+.status-bars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px}
+.status-bar-row{min-width:0}
+.status-bar-label{display:flex;justify-content:space-between;gap:10px;margin-bottom:8px;color:#60736a;font-size:11px;font-weight:700}
+.status-bar-label b{color:#203847;font:800 12px Manrope}
+.status-bar-track{height:9px;overflow:hidden;border-radius:20px;background:#eaf0ed}
+.status-bar-track span{display:block;height:100%;min-width:0;border-radius:20px;background:linear-gradient(90deg,#26785d,#65b18e);transition:width .25s ease}
+@media(max-width:620px){.workspace-shortcuts{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.workspace-shortcuts button{padding:9px 5px;font-size:10px}.analytics-heading{align-items:flex-start;flex-direction:column}.status-bars{grid-template-columns:1fr}.status-analytics{padding:16px}}
