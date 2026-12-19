@@ -266,7 +266,7 @@ export default function App() {
           </button>
           <nav className="top-nav" aria-label="Customer navigation">
             <span className="customer-nav-note">A simpler way to get support</span>
-            <button className="nav-link" type="button" onClick={() => { window.location.hash = "admin"; setAdmin(true); setError(""); }}>Team access <span aria-hidden="true">↗</span></button>
+            <button className="nav-link customer-admin-link" type="button" onClick={() => { window.location.hash = "admin"; setAdmin(true); setError(""); }}>Admin Dashboard <span aria-hidden="true">↗</span></button>
           </nav>
           <div className="secure-label"><span className="secure-dot" /> Customer support portal</div>
         </header>
