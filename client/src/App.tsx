@@ -259,16 +259,29 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      <header className="topbar">
-        <button className="brand" type="button" onClick={goToCustomerView} aria-label="SmartDesk AI home">
-          <span className="brand-mark">✳</span><span>smartdesk<span className="brand-accent">.ai</span><small> CUSTOMER EXPERIENCE</small></span>
-        </button>
-        <nav className="top-nav" aria-label="Main navigation">
-          <button className={!admin ? "nav-link active" : "nav-link"} type="button" onClick={goToCustomerView}>Customer portal</button>
-          <button className={admin ? "nav-link active" : "nav-link"} type="button" onClick={() => { window.location.hash = "admin"; setAdmin(true); setError(""); }}>Admin workspace</button>
-        </nav>
-        <div className="secure-label"><span className="secure-dot" /> Secure workspace</div>
-      </header>
+      {!admin ? (
+        <header className="topbar customer-topbar">
+          <button className="brand" type="button" onClick={goToCustomerView} aria-label="SmartDesk AI customer portal">
+            <span className="brand-mark">✳</span><span>smartdesk<span className="brand-accent">.ai</span><small> CUSTOMER CARE</small></span>
+          </button>
+          <nav className="top-nav" aria-label="Customer navigation">
+            <span className="customer-nav-note">A simpler way to get support</span>
+            <button className="nav-link" type="button" onClick={() => { window.location.hash = "admin"; setAdmin(true); setError(""); }}>Team access <span aria-hidden="true">↗</span></button>
+          </nav>
+          <div className="secure-label"><span className="secure-dot" /> Customer support portal</div>
+        </header>
+      ) : (
+        <header className="topbar admin-topbar">
+          <button className="brand" type="button" onClick={() => { window.location.hash = "admin"; setAdmin(true); }} aria-label="SmartDesk AI admin workspace">
+            <span className="brand-mark admin-brand-mark">✳</span><span>SmartDesk<span className="brand-accent">.ai</span><small> OPERATIONS CONSOLE</small></span>
+          </button>
+          <nav className="top-nav" aria-label="Administrator navigation">
+            <span className="admin-nav-label">PRIVATE TEAM AREA</span>
+            <button className="nav-link" type="button" onClick={goToCustomerView}>← Back to customer portal</button>
+          </nav>
+          <div className="secure-label"><span className="secure-dot" /> Admin access</div>
+        </header>
+      )}
 
       {!admin ? (
         <main className="customer-page">
@@ -324,25 +337,28 @@ export default function App() {
       ) : (
         <main className="admin-page">
           {!token ? (
-            <section className="login-layout">
+            <section className="login-layout admin-login-layout">
               <div className="login-story">
-                <div className="eyebrow"><span className="eyebrow-line" /> SMARTDESK TEAM</div>
-                <h1>Every conversation,<br /><em>in good hands.</em></h1>
-                <p>Sign in to your secure workspace to review customer inquiries, follow up with your team and keep every request moving.</p>
+                <div className="eyebrow"><span className="eyebrow-line" /> PRIVATE OPERATIONS CONSOLE</div>
+                <h1>Your team’s command<br /><em>centre.</em></h1>
+                <p>A dedicated workspace for authorised team members to review customer requests, manage response progress and keep service operations organised.</p>
                 <div className="login-trust"><span className="trust-icon">⌑</span><span><b>Private team access</b><small>Authorised workspace for support teams.</small></span></div>
               </div>
               <section className="login-card" aria-labelledby="workspace-title">
-                <div className="login-symbol">✳</div>
-                <div className="card-kicker">WELCOME BACK</div>
-                <h2 id="workspace-title">Sign in to continue</h2>
-                <p>Enter your administrator credentials below.</p>
+                <div className="admin-login-heading">
+                  <div className="login-symbol">⌑</div>
+                  <span className="admin-access-chip"><i /> RESTRICTED ACCESS</span>
+                </div>
+                <div className="card-kicker">ADMINISTRATOR SIGN-IN</div>
+                <h2 id="workspace-title">Access your workspace</h2>
+                <p>Sign in with your authorised team credentials.</p>
                 <form className="customer-form" onSubmit={signIn} autoComplete="off">
                   <label>Admin email<input type="email" name="smartdesk-admin-email" required autoComplete="off" value={credentials.email} onChange={(event) => setCredentials({ ...credentials, email: event.target.value })} placeholder="admin@example.com" /></label>
                   <label>Password<input type="password" name="smartdesk-admin-password" required autoComplete="new-password" value={credentials.password} onChange={(event) => setCredentials({ ...credentials, password: event.target.value })} placeholder="Enter your password" /></label>
                   {error && <div className="error" role="alert">{error}</div>}
                   <button className="submit-button" type="submit" disabled={adminBusy}>{adminBusy ? "Signing in…" : "Open workspace"} <span>→</span></button>
                 </form>
-                <div className="privacy-note"><span>♢</span> Secure administrator sign-in</div>
+                <div className="admin-login-foot"><span>♢</span><span><b>Protected team access</b><small>Credentials are verified securely.</small></span></div>
               </section>
             </section>
           ) : (
