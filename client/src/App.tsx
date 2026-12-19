@@ -60,6 +60,7 @@ export default function App() {
   const [categoryFilter, setCategoryFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
   const [searchTerm, setSearchTerm] = useState("");
+  const [selectedInquiry, setSelectedInquiry] = useState<Inquiry | null>(null);
 
   // Keep the admin workspace route and login session across page reloads.
   useEffect(() => {
@@ -472,6 +473,15 @@ export default function App() {
                   <div className="processing-card fallback-card"><small>STANDARD / FALLBACK SAVED</small><b>{summary.fallbackSaved}</b><span>Safely stored without an AI response</span></div>
                 </div>
 
+                <section className="category-overview" aria-label="Category overview for the current page">
+                  <div className="category-overview-heading"><h3>Category overview</h3><span>Current page</span></div>
+                  <div className="category-overview-grid">
+                    {(["Sales", "Support", "General", "Complaint"] as Category[]).map((category) => (
+                      <div className="category-tile" key={category}><span>{category}</span><b>{items.filter((item) => item.category === category).length}</b></div>
+                    ))}
+                  </div>
+                </section>
+
                 <div className="list-heading">
                   <div>
                     <h3>Customer conversations</h3>
@@ -541,7 +551,7 @@ export default function App() {
                       <article className="record" key={item._id}>
                         <div><b>{item.name}</b> <span className="tag ai-tag">AI PROCESSED</span>
                           <small>{item.email} · {item.category} · {new Date(item.createdAt).toLocaleString()}</small>
-                          <p>{item.message}</p><p className="response">{item.aiResponse}</p></div>
+                          <p>{item.message}</p><p className="response">{item.aiResponse}</p><button className="detail-button" type="button" onClick={() => setSelectedInquiry(item)}>View details</button></div>
                         <select aria-label={`Update status for inquiry from ${item.name}`} value={item.status} disabled={updatingId === item._id} onChange={(event) => void updateStatus(item._id, event.target.value as Status)}>
                           <option>Pending</option><option>Open</option><option>In Progress</option><option>Resolved</option>
                         </select>
@@ -563,6 +573,15 @@ export default function App() {
                     ))}
                   </section>
                 </div>
+
+                {selectedInquiry && (
+                  <section className="inquiry-detail" aria-labelledby="inquiry-detail-title">
+                    <div className="detail-heading"><div><label>CONVERSATION DETAILS</label><h3 id="inquiry-detail-title">{selectedInquiry.name}</h3></div><button type="button" onClick={() => setSelectedInquiry(null)}>Close</button></div>
+                    <div className="detail-meta"><span>{selectedInquiry.email}</span><span>{selectedInquiry.category}</span><span>{selectedInquiry.status}</span><span>{new Date(selectedInquiry.createdAt).toLocaleString()}</span><span>{selectedInquiry.source === "ai" ? "AI processed" : "Standard / fallback"}</span></div>
+                    <div className="detail-message"><small>CUSTOMER INQUIRY</small><p>{selectedInquiry.message}</p></div>
+                    <div className="detail-response"><small>{selectedInquiry.source === "ai" ? "AI RESPONSE" : "STANDARD RECEIPT"}</small><p>{selectedInquiry.aiResponse}</p></div>
+                  </section>
+                )}
               </>
             )}
           </section>
