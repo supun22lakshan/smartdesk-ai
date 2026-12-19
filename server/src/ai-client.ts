@@ -81,6 +81,7 @@ function extractResponsesText(data: unknown): unknown {
 // second provider request.
 function extractResponsesStreamText(body: string): unknown {
   const deltas: string[] = [];
+  let completedText: string | undefined;
   let completedResponse: unknown;
 
   for (const block of body.split(/\r?\n\r?\n/)) {
@@ -111,12 +112,23 @@ function extractResponsesStreamText(body: string): unknown {
       deltas.push(event.delta);
     }
 
+    // Some compatible gateways provide the final text event even when
+    // delta events are absent or do not carry a string delta.
+    if (
+      type === "response.output_text.done" &&
+      typeof event.text === "string" &&
+      event.text.trim()
+    ) {
+      completedText = event.text;
+    }
+
     if (type === "response.completed" && event.response) {
       completedResponse = event.response;
     }
   }
 
   if (deltas.length) return deltas.join("");
+  if (completedText) return completedText;
   return extractResponsesText(completedResponse);
 }
 
