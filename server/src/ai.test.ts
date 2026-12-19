@@ -82,7 +82,7 @@ test("limits AI responses to at most 100 words", () => {
     category: "General",
     response: Array.from({ length: 150 }, (_, index) => `word${index + 1}`).join(" "),
   }));
-  assert.equal(parsed.response.split(/\\s+/).length, 100);
+  assert.equal(parsed.response.split(/\s+/).length, 100);
   assert.equal(parsed.response.endsWith("word100"), true);
 });
 
@@ -100,7 +100,7 @@ test("sends one authenticated streaming Responses API request and parses its SSE
       "event: response.output_text.delta",
       `data: ${JSON.stringify({ type: "response.output_text.delta", delta })}`,
       "",
-    ].join("\\n"),
+    ].join("\n"),
   );
 
   const result = await requestAiCompletion("Where is my order?", config, async (input, init) => {
@@ -113,7 +113,7 @@ test("sends one authenticated streaming Responses API request and parses its SSE
       `data: ${JSON.stringify({ type: "response.completed", response: { status: "completed", output: [] } })}`,
       "",
       "",
-    ].join("\\n"), {
+    ].join("\n"), {
       status: 200,
       headers: { "Content-Type": "text/event-stream" },
     });
