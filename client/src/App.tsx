@@ -565,7 +565,7 @@ export default function App() {
                       <article className="record" key={item._id}>
                         <div><b>{item.name}</b> <span className="tag fallback-tag">{item.source === "sample" ? "SAMPLE" : "SAVED WITHOUT AI"}</span>
                           <small>{item.email} · {item.category} · {new Date(item.createdAt).toLocaleString()}</small>
-                          <p>{item.message}</p><p className="response">{item.aiResponse}</p></div>
+                          <p>{item.message}</p><p className="response">{item.aiResponse}</p><button className="detail-button" type="button" onClick={() => setSelectedInquiry(item)}>View details</button></div>
                         <select aria-label={`Update status for inquiry from ${item.name}`} value={item.status} disabled={updatingId === item._id} onChange={(event) => void updateStatus(item._id, event.target.value as Status)}>
                           <option>Pending</option><option>Open</option><option>In Progress</option><option>Resolved</option>
                         </select>
