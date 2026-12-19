@@ -232,3 +232,34 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .admin-login-foot span b{display:block;color:#60786c;font-size:9px}.admin-login-foot span small{display:block;margin-top:3px;color:#9aa79f;font-size:8px}
 @media(max-width:760px){.customer-topbar,.admin-topbar{padding:13px 5%}.customer-topbar .top-nav,.admin-topbar .top-nav{order:3;width:100%}.customer-nav-note,.admin-nav-label{display:none}.customer-topbar .nav-link,.admin-topbar .nav-link{flex:1;text-align:center}.admin-login-layout{width:92%;grid-template-columns:1fr;gap:25px;padding:42px 0}.admin-login-layout::before{inset:10px -4%}.admin-login-layout .login-story{padding:10px 0 0}.admin-login-layout .login-story h1{font-size:clamp(42px,9vw,56px)}.admin-login-layout .login-trust{margin-top:25px}.admin-login-layout .login-card{max-width:540px;padding:28px 23px}}
 @media(max-width:440px){.admin-topbar .secure-label,.customer-topbar .secure-label{display:none}.admin-access-chip{font-size:6px;padding:6px 7px}}
+
+
+/* Clear, high-contrast dashboard navigation */
+.admin-topbar .top-nav{display:flex;align-items:center;gap:14px}
+.admin-topbar .admin-nav-label{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-height:38px;padding:0 15px;border:1px solid rgba(143,225,190,.42);
+  border-radius:8px;background:#1b4650;color:#d4ffea;
+  font-size:10px;font-weight:900;letter-spacing:1.15px;white-space:nowrap;
+}
+.admin-topbar .customer-dashboard-link{
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  min-height:40px;padding:0 17px;border:1px solid #8de0bd;
+  border-radius:9px;background:#b9f2d7;color:#123a3c;
+  font-size:11px;font-weight:850;letter-spacing:.1px;white-space:nowrap;
+  box-shadow:0 4px 14px rgba(0,0,0,.12);
+}
+.admin-topbar .customer-dashboard-link:hover{
+  border-color:#d3ffe9;background:#d3ffe9;color:#102f34;
+  transform:translateY(-1px);
+}
+.admin-topbar .customer-dashboard-link span{font-size:13px}
+@media(max-width:760px){
+  .admin-topbar .top-nav{display:flex;order:3;width:100%;align-items:stretch;gap:9px}
+  .admin-topbar .admin-nav-label{display:inline-flex;flex:1;min-width:0;padding:0 8px;font-size:9px}
+  .admin-topbar .customer-dashboard-link{flex:1;min-width:0;padding:0 9px;font-size:10px}
+}
+@media(max-width:440px){
+  .admin-topbar .admin-nav-label{font-size:8px;letter-spacing:.7px}
+  .admin-topbar .customer-dashboard-link{font-size:9px}
+}

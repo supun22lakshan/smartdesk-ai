@@ -276,8 +276,8 @@ export default function App() {
             <span className="brand-mark admin-brand-mark">✳</span><span>SmartDesk<span className="brand-accent">.ai</span><small> OPERATIONS CONSOLE</small></span>
           </button>
           <nav className="top-nav" aria-label="Administrator navigation">
-            <span className="admin-nav-label">PRIVATE TEAM AREA</span>
-            <button className="nav-link" type="button" onClick={goToCustomerView}>← Back to customer portal</button>
+            <span className="admin-nav-label">ADMIN DASHBOARD</span>
+            <button className="nav-link customer-dashboard-link" type="button" onClick={goToCustomerView}><span aria-hidden="true">↗</span> Customer Dashboard</button>
           </nav>
           <div className="secure-label"><span className="secure-dot" /> Admin access</div>
         </header>
