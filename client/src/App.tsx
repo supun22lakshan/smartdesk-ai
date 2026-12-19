@@ -59,6 +59,7 @@ export default function App() {
   const [credentials, setCredentials] = useState({ email: "", password: "" });
   const [categoryFilter, setCategoryFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
+  const [sourceFilter, setSourceFilter] = useState<"all" | "ai" | "standard">("all");
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedInquiry, setSelectedInquiry] = useState<Inquiry | null>(null);
 
@@ -93,6 +94,7 @@ export default function App() {
   });
   const aiFilteredItems = filteredItems.filter((item) => item.source === "ai");
   const fallbackFilteredItems = filteredItems.filter((item) => item.source !== "ai");
+  const sourceFilteredItems = sourceFilter === "ai" ? aiFilteredItems : sourceFilter === "standard" ? fallbackFilteredItems : filteredItems;
   const statusAnalytics: { label: Status; count: number }[] = [
     { label: "Pending", count: summary.byStatus.Pending },
     { label: "Open", count: summary.byStatus.Open },
@@ -407,6 +409,23 @@ export default function App() {
 
                 <section className="conversations-section" id="conversation-list">
                   <div className="conversations-heading"><div><div className="card-kicker">CUSTOMER INBOX</div><h2>Conversations</h2><p>Review messages and manage each inquiry's progress.</p></div><span className="inbox-count">{pagination.total} records</span></div>
+                  <div className="source-filter-panel" aria-label="Filter inquiries by response type">
+                    <div className="source-filter-heading">
+                      <div><span className="card-kicker">QUICK FILTERS</span><b>View inquiries by response type</b></div>
+                      <small>Counts reflect the current page</small>
+                    </div>
+                    <div className="source-filter-tabs" role="group" aria-label="Inquiry response filters">
+                      <button className={"source-filter-button" + (sourceFilter === "all" ? " active" : "")} type="button" aria-pressed={sourceFilter === "all"} onClick={() => setSourceFilter("all")}>
+                        <span className="source-filter-icon all-filter-icon">☷</span><span className="source-filter-copy"><b>All Inquiries</b><small>AI + standard</small></span><strong>{filteredItems.length}</strong>
+                      </button>
+                      <button className={"source-filter-button" + (sourceFilter === "ai" ? " active" : "")} type="button" aria-pressed={sourceFilter === "ai"} onClick={() => setSourceFilter("ai")}>
+                        <span className="source-filter-icon ai-filter-icon">✦</span><span className="source-filter-copy"><b>AI-Assisted</b><small>AI response received</small></span><strong>{aiFilteredItems.length}</strong>
+                      </button>
+                      <button className={"source-filter-button" + (sourceFilter === "standard" ? " active" : "")} type="button" aria-pressed={sourceFilter === "standard"} onClick={() => setSourceFilter("standard")}>
+                        <span className="source-filter-icon standard-filter-icon">◷</span><span className="source-filter-copy"><b>Without AI</b><small>Standard receipt</small></span><strong>{fallbackFilteredItems.length}</strong>
+                      </button>
+                    </div>
+                  </div>
                   <div className="filter-toolbar">
                     <input className="search-input" type="search" aria-label="Search customer inquiries" placeholder="Search name, email or message…" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void refreshInquiries(token, 1, categoryFilter, statusFilter, searchTerm); } }} />
                     <button className="filter-search" type="button" onClick={() => void refreshInquiries(token, 1, categoryFilter, statusFilter, searchTerm)} disabled={refreshing}>Search</button>
@@ -415,19 +434,16 @@ export default function App() {
                   </div>
                   <div className="inbox-groups">
                     <section className="inbox-group">
-                      <div className="inbox-group-heading"><div><span className="group-indicator ai-indicator" /><h3>AI-assisted</h3></div><span>{aiFilteredItems.length}</span></div>
-                      {aiFilteredItems.length === 0 ? <div className="empty-inbox">No AI-assisted inquiries in this view.</div> : aiFilteredItems.map((item) => (
+                      <div className="inbox-group-heading"><div><span className={"group-indicator " + (sourceFilter === "standard" ? "standard-indicator" : "ai-indicator")} /><h3>{sourceFilter === "all" ? "All inquiries" : sourceFilter === "ai" ? "AI-assisted inquiries" : "Inquiries saved without AI"}</h3></div><span>{sourceFilteredItems.length}</span></div>
+                      {sourceFilteredItems.length === 0 ? <div className="empty-inbox">No inquiries match this filter on the current page. Try another filter or page.</div> : sourceFilteredItems.map((item) => (
                         <article className="inbox-record" key={item._id}>
-                          <div className="record-main"><div className="record-top"><b>{item.name}</b><span className="record-tag ai-tag">AI RESPONSE</span><span className="record-category">{item.category}</span></div><small>{item.email} · {new Date(item.createdAt).toLocaleString()}</small><p>{item.message}</p><div className="record-response">{item.aiResponse}</div><button className="view-details" type="button" onClick={() => setSelectedInquiry(item)}>View conversation details →</button></div>
-                          <label className="status-control"><small>STATUS</small><select aria-label={"Update status for inquiry from " + item.name} value={item.status} disabled={updatingId === item._id} onChange={(event) => void updateStatus(item._id, event.target.value as Status)}><option>Pending</option><option>Open</option><option>In Progress</option><option>Resolved</option></select></label>
-                        </article>
-                      ))}
-                    </section>
-                    <section className="inbox-group">
-                      <div className="inbox-group-heading"><div><span className="group-indicator standard-indicator" /><h3>Standard processing</h3></div><span>{fallbackFilteredItems.length}</span></div>
-                      {fallbackFilteredItems.length === 0 ? <div className="empty-inbox">No standard or fallback inquiries in this view.</div> : fallbackFilteredItems.map((item) => (
-                        <article className="inbox-record" key={item._id}>
-                          <div className="record-main"><div className="record-top"><b>{item.name}</b><span className="record-tag standard-tag">{item.source === "sample" ? "SAMPLE" : "SAVED WITHOUT AI"}</span><span className="record-category">{item.category}</span></div><small>{item.email} · {new Date(item.createdAt).toLocaleString()}</small><p>{item.message}</p><div className="record-response">{item.aiResponse}</div><button className="view-details" type="button" onClick={() => setSelectedInquiry(item)}>View conversation details →</button></div>
+                          <div className="record-main">
+                            <div className="record-top"><b>{item.name}</b><span className={"record-tag " + (item.source === "ai" ? "ai-tag" : "standard-tag")}>{item.source === "ai" ? "AI RESPONSE" : item.source === "sample" ? "SAMPLE" : "SAVED WITHOUT AI"}</span><span className="record-category">{item.category}</span></div>
+                            <small>{item.email} · {new Date(item.createdAt).toLocaleString()}</small>
+                            <p>{item.message}</p>
+                            <div className="record-response">{item.aiResponse}</div>
+                            <button className="view-details" type="button" onClick={() => setSelectedInquiry(item)}>View conversation details →</button>
+                          </div>
                           <label className="status-control"><small>STATUS</small><select aria-label={"Update status for inquiry from " + item.name} value={item.status} disabled={updatingId === item._id} onChange={(event) => void updateStatus(item._id, event.target.value as Status)}><option>Pending</option><option>Open</option><option>In Progress</option><option>Resolved</option></select></label>
                         </article>
                       ))}
