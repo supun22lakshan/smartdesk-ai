@@ -1,32 +1,31 @@
-# SmartDesk AI — Demo Recording Checklist
+# SmartDesk AI — Final Demo Recording Checklist
 
-Choose the demo type that matches the behaviour actually verified at recording time.
+Record the actual deployed application. Keep the recording concise and ensure the text is readable.
 
-## A. Full assignment demo (only after live AI is verified)
+## Full assignment demo
 
-1. Show the public customer page at desktop width, then a mobile-width layout.
-2. Submit one genuine test inquiry only after confirming the expected API credit cost and obtaining explicit approval.
-3. Show the genuine AI-generated response and exactly one allowed category: Sales, Support, General, or Complaint.
-4. Open the admin workspace and sign in using private admin credentials.
-5. Show the saved inquiry, category, timestamp, response, and AI-processed source label.
-6. Filter by category and status.
-7. Show the initial Pending status, change it to In Progress, then Resolved; refresh to demonstrate persistence.
-8. Show the API health endpoint and the latest GitHub Actions build and test checks passing.
-9. Do not show API keys, MongoDB credentials, JWT secrets, or private environment settings.
+1. Open https://smartdesk-ai-xi.vercel.app and show the customer inquiry page at desktop width.
+2. Briefly show the responsive layout at a mobile-sized viewport.
+3. Demonstrate the genuine AI-generated response already verified in the deployed application. If a fresh live request is necessary to capture the workflow, make only one request and consider the limited assignment quota; do not repeatedly submit test inquiries.
+4. Show the exact category displayed for the real response (Support in the verified order-tracking test).
+5. Open the Admin workspace and sign in using private admin credentials (never show the password).
+6. Show the saved inquiry, response, category, timestamp, and source label.
+7. Demonstrate category/status filtering and the initial Pending status.
+8. Change the inquiry status to In Progress or Resolved, refresh, and show that the change persists.
+9. Briefly show the API health endpoint and the latest successful GitHub Actions checks.
+10. Do not show API keys, MongoDB credentials, JWT secrets, Render environment values, or private admin credentials.
 
-## B. Honest technical walkthrough (if live AI is still unavailable)
-
-1. Begin by stating that the deployed application, database persistence, and admin workflow are working, but live AI provider integration is currently blocked.
-2. Show the customer inquiry form and submit a clearly identified test inquiry only if needed.
-3. Show the visible AI-unavailable/fallback notice. Explain that the inquiry is still saved for the admin team.
-4. Open the admin workspace and show the saved inquiry, category, timestamp, and fallback/source indication where available.
-5. Demonstrate category/status filtering and a status update; refresh to show persistence.
-6. Show the API health endpoint and the latest GitHub Actions build and test checks passing.
-7. Clearly title and describe the recording as a fallback-mode technical walkthrough, not a completed live-AI demonstration.
+## Explanation points
+- React/Vite frontend communicates with a Node.js/Express backend.
+- The backend calls the company-provided AI gateway; the key is stored only in Render environment variables.
+- The AI response is parsed and validated against Sales, Support, General and Complaint.
+- MongoDB stores the inquiry, response, category, status and timestamps.
+- Admin routes are protected and status changes persist.
+- Automated tests mock the AI provider to avoid spending the limited live API quota.
 
 ## Integrity and security
-
-- Never fabricate an AI response, category result, provider success, or database record.
+- Show actual application behaviour only.
+- Never fabricate an AI response, category, database record or provider success.
 - Never describe sample data or fallback output as a live AI result.
-- Do not expose API keys, MongoDB credentials, JWT secrets, private admin credentials, or private environment settings.
-- If the assignment requires a live AI demonstration, disclose that this requirement remains unverified until a genuine provider response has been observed.
+- Do not expose secrets or personal customer information.
+- If a live request is made during recording, clearly distinguish that real result from sample records.
