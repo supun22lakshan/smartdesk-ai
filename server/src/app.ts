@@ -98,7 +98,7 @@ app.post("/api/inquiries", publicLimit, asyncRoute(async (req, res) => {
   let aiResponse = "Thank you. Your inquiry has been received and saved for our team to review. An AI-generated response is currently unavailable.";
   let source: "ai" | "fallback" = "fallback";
 
-  if (env.AI_API_KEY && env.AI_MODEL) {
+  if (env.SUB2API_API_KEY && env.SUB2API_MODEL) {
     try {
       const ai = await askAi(input.message);
       category = ai.category;
