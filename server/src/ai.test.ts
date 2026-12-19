@@ -24,6 +24,27 @@ test("accepts a valid Sales classification", () => {
   );
 });
 
+test("normalizes fenced JSON and JSON surrounded by explanatory text", () => {
+  const expected = { category: "Support", response: "Please share your order reference." };
+  assert.deepEqual(parseAiContent(`\x60\x60\x60json
+${JSON.stringify(expected)}
+\x60\x60\x60`), expected);
+  assert.deepEqual(parseAiContent(`Here is the requested result:
+${JSON.stringify(expected)}
+Thank you.`), expected);
+});
+
+test("keeps strict schema validation after extracting a JSON object", () => {
+  assert.throws(
+    () => parseAiContent(`Result: ${JSON.stringify({
+      category: "Support",
+      response: "We can help.",
+      debug: "unexpected",
+    })}`),
+    /invalid response format/i,
+  );
+});
+
 test("accepts only the four required categories", () => {
   for (const category of ["Sales", "Support", "General", "Complaint"]) {
     assert.equal(parseAiContent(JSON.stringify({ category, response: "We can help." })).category, category);
@@ -61,7 +82,7 @@ test("limits AI responses to at most 100 words", () => {
     category: "General",
     response: Array.from({ length: 150 }, (_, index) => `word${index + 1}`).join(" "),
   }));
-  assert.equal(parsed.response.split(/\s+/).length, 100);
+  assert.equal(parsed.response.split(/\\s+/).length, 100);
   assert.equal(parsed.response.endsWith("word100"), true);
 });
 
@@ -79,7 +100,7 @@ test("sends one authenticated streaming Responses API request and parses its SSE
       "event: response.output_text.delta",
       `data: ${JSON.stringify({ type: "response.output_text.delta", delta })}`,
       "",
-    ].join("\n"),
+    ].join("\\n"),
   );
 
   const result = await requestAiCompletion("Where is my order?", config, async (input, init) => {
@@ -92,7 +113,7 @@ test("sends one authenticated streaming Responses API request and parses its SSE
       `data: ${JSON.stringify({ type: "response.completed", response: { status: "completed", output: [] } })}`,
       "",
       "",
-    ].join("\n"), {
+    ].join("\\n"), {
       status: 200,
       headers: { "Content-Type": "text/event-stream" },
     });
@@ -159,7 +180,6 @@ test("maps provider timeouts to a gateway timeout", async () => {
     (error: Error & { status?: number }) => error.status === 504,
   );
 });
-
 
 test("maps provider network failures to a gateway error without retrying", async () => {
   let calls = 0;
