@@ -65,23 +65,36 @@ test("limits AI responses to at most 100 words", () => {
   assert.equal(parsed.response.endsWith("word100"), true);
 });
 
-test("sends one authenticated Responses API request and parses its result", async () => {
+test("sends one authenticated streaming Responses API request and parses its SSE result", async () => {
   let calls = 0;
   let requestUrl = "";
   let requestInit: RequestInit | undefined;
+  const output = JSON.stringify({
+    category: "Support",
+    response: "Please share your order reference.",
+  });
+  const midpoint = Math.floor(output.length / 2);
+  const events = [output.slice(0, midpoint), output.slice(midpoint)].map((delta) =>
+    [
+      "event: response.output_text.delta",
+      `data: ${JSON.stringify({ type: "response.output_text.delta", delta })}`,
+      "",
+    ].join("\n"),
+  );
 
   const result = await requestAiCompletion("Where is my order?", config, async (input, init) => {
     calls += 1;
     requestUrl = String(input);
     requestInit = init;
-    return jsonResponse({
-      output: [{
-        type: "message",
-        content: [{
-          type: "output_text",
-          text: JSON.stringify({ category: "Support", response: "Please share your order reference." }),
-        }],
-      }],
+    return new Response([
+      ...events,
+      "event: response.completed",
+      `data: ${JSON.stringify({ type: "response.completed", response: { status: "completed", output: [] } })}`,
+      "",
+      "",
+    ].join("\n"), {
+      status: 200,
+      headers: { "Content-Type": "text/event-stream" },
     });
   });
 
@@ -91,7 +104,7 @@ test("sends one authenticated Responses API request and parses its result", asyn
   const body = JSON.parse(String(requestInit?.body));
   assert.equal(body.model, "test-model");
   assert.equal(body.input, "Where is my order?");
-  assert.equal(body.stream, false);
+  assert.equal(body.stream, true);
   assert.equal(body.store, false);
   assert.deepEqual(result, {
     category: "Support",
