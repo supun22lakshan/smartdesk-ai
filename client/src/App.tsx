@@ -426,11 +426,20 @@ export default function App() {
                       </button>
                     </div>
                   </div>
-                  <div className="filter-toolbar">
-                    <input className="search-input" type="search" aria-label="Search customer inquiries" placeholder="Search name, email or message…" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void refreshInquiries(token, 1, categoryFilter, statusFilter, searchTerm); } }} />
-                    <button className="filter-search" type="button" onClick={() => void refreshInquiries(token, 1, categoryFilter, statusFilter, searchTerm)} disabled={refreshing}>Search</button>
-                    <select aria-label="Filter by category" value={categoryFilter} onChange={(event) => { const value = event.target.value; setCategoryFilter(value); void refreshInquiries(token, 1, value, statusFilter, searchTerm); }}><option>All</option><option>Sales</option><option>Support</option><option>General</option><option>Complaint</option></select>
-                    <select aria-label="Filter by status" value={statusFilter} onChange={(event) => { const value = event.target.value; setStatusFilter(value); void refreshInquiries(token, 1, categoryFilter, value, searchTerm); }}><option>All</option><option>Pending</option><option>Open</option><option>In Progress</option><option>Resolved</option></select>
+                  <div className="filter-toolbar" aria-label="Search and refine inquiries">
+                    <div className="inquiry-search-control">
+                      <label htmlFor="inquiry-search">Search inquiries</label>
+                      <input id="inquiry-search" className="search-input" type="search" aria-label="Search customer inquiries" placeholder="Name, email or message…" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void refreshInquiries(token, 1, categoryFilter, statusFilter, searchTerm); } }} />
+                    </div>
+                    <button className="filter-search" type="button" onClick={() => void refreshInquiries(token, 1, categoryFilter, statusFilter, searchTerm)} disabled={refreshing}><span aria-hidden="true">⌕</span> Search</button>
+                    <div className="filter-control-group">
+                      <label htmlFor="inquiry-category">Category</label>
+                      <select id="inquiry-category" aria-label="Filter by category" value={categoryFilter} onChange={(event) => { const value = event.target.value; setCategoryFilter(value); void refreshInquiries(token, 1, value, statusFilter, searchTerm); }}><option>All</option><option>Sales</option><option>Support</option><option>General</option><option>Complaint</option></select>
+                    </div>
+                    <div className="filter-control-group">
+                      <label htmlFor="inquiry-status">Status</label>
+                      <select id="inquiry-status" aria-label="Filter by status" value={statusFilter} onChange={(event) => { const value = event.target.value; setStatusFilter(value); void refreshInquiries(token, 1, categoryFilter, value, searchTerm); }}><option>All</option><option>Pending</option><option>Open</option><option>In Progress</option><option>Resolved</option></select>
+                    </div>
                   </div>
                   <div className="inbox-groups">
                     <section className="inbox-group">
