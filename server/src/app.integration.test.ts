@@ -77,7 +77,7 @@ test("persists Responses API inquiries and protects the admin review workflow", 
     assert.equal(capturedUrl, "https://api.mwapi.dev/v1/responses");
     assert.equal(capturedBody?.model, "mock-integration-model");
     assert.equal(capturedBody?.input, "I need help with my recent order.");
-    assert.equal(capturedBody?.stream, false);
+    assert.equal(capturedBody?.stream, true);
     assert.equal(capturedBody?.store, false);
     assert.equal(created.body.inquiry.category, "Support");
     assert.equal(created.body.inquiry.status, "Pending");
