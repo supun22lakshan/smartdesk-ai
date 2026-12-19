@@ -263,3 +263,26 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
   .admin-topbar .admin-nav-label{font-size:8px;letter-spacing:.7px}
   .admin-topbar .customer-dashboard-link{font-size:9px}
 }
+
+
+/* Consistent, clearly labelled customer-to-admin navigation */
+.customer-topbar .customer-admin-link{
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  min-height:40px;padding:0 17px;border:1px solid #8de0bd;
+  border-radius:9px;background:#b9f2d7;color:#123a3c;
+  font-size:11px;font-weight:850;letter-spacing:.1px;white-space:nowrap;
+  box-shadow:0 4px 14px rgba(25,75,57,.10);
+}
+.customer-topbar .customer-admin-link:hover{
+  border-color:#b8f4d7;background:#e0fff0;color:#102f34;
+  transform:translateY(-1px);
+}
+.customer-topbar .customer-admin-link span{font-size:13px}
+.admin-topbar .top-nav{flex-direction:row-reverse}
+@media(max-width:760px){
+  .customer-topbar .customer-admin-link{flex:1;min-width:0;padding:0 10px;font-size:10px}
+  .admin-topbar .top-nav{flex-direction:row-reverse}
+}
+@media(max-width:440px){
+  .customer-topbar .customer-admin-link{font-size:9px}
+}
