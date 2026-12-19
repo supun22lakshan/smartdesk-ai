@@ -4,7 +4,7 @@ import { parseAiContent } from "./ai-parser.js";
 import { requestAiCompletion, type AiClientConfig } from "./ai-client.js";
 
 const config: AiClientConfig = {
-  apiUrl: "https://api.example.test/v1/chat/completions",
+  apiUrl: "https://api.example.test/v1/responses",
   apiKey: "test-key",
   model: "test-model",
   timeoutMs: 1000,
@@ -65,7 +65,7 @@ test("limits AI responses to at most 100 words", () => {
   assert.equal(parsed.response.endsWith("word100"), true);
 });
 
-test("sends one authenticated OpenAI-compatible request and parses its result", async () => {
+test("sends one authenticated Responses API request and parses its result", async () => {
   let calls = 0;
   let requestUrl = "";
   let requestInit: RequestInit | undefined;
@@ -75,10 +75,12 @@ test("sends one authenticated OpenAI-compatible request and parses its result", 
     requestUrl = String(input);
     requestInit = init;
     return jsonResponse({
-      choices: [{
-        message: {
-          content: JSON.stringify({ category: "Support", response: "Please share your order reference." }),
-        },
+      output: [{
+        type: "message",
+        content: [{
+          type: "output_text",
+          text: JSON.stringify({ category: "Support", response: "Please share your order reference." }),
+        }],
       }],
     });
   });
@@ -88,7 +90,9 @@ test("sends one authenticated OpenAI-compatible request and parses its result", 
   assert.equal((requestInit?.headers as Record<string, string>).Authorization, "Bearer test-key");
   const body = JSON.parse(String(requestInit?.body));
   assert.equal(body.model, "test-model");
-  assert.equal(body.messages[1].content, "Where is my order?");
+  assert.equal(body.input, "Where is my order?");
+  assert.equal(body.stream, false);
+  assert.equal(body.store, false);
   assert.deepEqual(result, {
     category: "Support",
     response: "Please share your order reference.",
