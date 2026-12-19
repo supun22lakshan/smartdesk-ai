@@ -258,370 +258,183 @@ export default function App() {
   }
 
   return (
-    <div className="shell">
-      <header>
-        <button
-          className="logo"
-          type="button"
-          onClick={goToCustomerView}
-          aria-label="SmartDesk AI customer home"
-        >
-          <span>✳</span> smartdesk<span className="green">.ai</span>
+    <div className="app-shell">
+      <header className="topbar">
+        <button className="brand" type="button" onClick={goToCustomerView} aria-label="SmartDesk AI home">
+          <span className="brand-mark">✳</span><span>smartdesk<span className="brand-accent">.ai</span><small> CUSTOMER EXPERIENCE</small></span>
         </button>
-        <nav aria-label="Main navigation">
-          <button
-            className={!admin ? "selected" : ""}
-            type="button"
-            aria-current={!admin ? "page" : undefined}
-            onClick={goToCustomerView}
-          >
-            Customer
-          </button>
-          <button
-            className={admin ? "selected" : ""}
-            type="button"
-            aria-current={admin ? "page" : undefined}
-            onClick={() => {
-              window.location.hash = "admin";
-              setAdmin(true);
-              setError("");
-            }}
-          >
-            Admin workspace
-          </button>
+        <nav className="top-nav" aria-label="Main navigation">
+          <button className={!admin ? "nav-link active" : "nav-link"} type="button" onClick={goToCustomerView}>Customer portal</button>
+          <button className={admin ? "nav-link active" : "nav-link"} type="button" onClick={() => { window.location.hash = "admin"; setAdmin(true); setError(""); }}>Admin workspace</button>
         </nav>
-        <small>● Secure workspace</small>
+        <div className="secure-label"><span className="secure-dot" /> Secure workspace</div>
       </header>
 
       {!admin ? (
-        <main className="customer">
-          <section className="intro">
-            <label>✦ &nbsp;AI-POWERED CUSTOMER EXPERIENCE</label>
-            <h1>
-              Every question deserves <em>a thoughtful answer.</em>
-            </h1>
-            <p>
-              Tell us what you need. SmartDesk AI understands your inquiry,
-              routes it to the right category, and gives you a helpful first response.
-            </p>
-            <div className="features">
-              <span>✓ Intelligent categorization</span>
-              <span>✓ Fast first response</span>
-            </div>
-          </section>
-
-          <section className="panel" aria-labelledby="inquiry-title">
-            <label>GET IN TOUCH</label>
-            <h2 id="inquiry-title">How can we help?</h2>
-            <p>Share a few details. SmartDesk will use AI when available and safely save every valid inquiry.</p>
-            <div className={`ai-status ${aiState}`} role="status" aria-live="polite">
-              <span className="status-dot" />
-              {aiState === "connected" ? "AI CONNECTED · Your last inquiry received an AI response" : aiState === "offline" ? "AI OFFLINE · Inquiries are being saved in standard mode" : "AI STATUS · Verified when your inquiry is submitted"}
-            </div>
-
-            {result ? (
-              <div className="answer" role="status" aria-live="polite">
-                <h3>✓ Your inquiry is received.</h3>
-                <div className="chat-thread" aria-label="Your conversation with SmartDesk AI">
-                  <div className="chat-bubble customer-bubble">
-                    <small>You</small>
-                    <p>{result.message}</p>
-                  </div>
-                  <div className="chat-bubble assistant-bubble">
-                    <small>{result.source === "ai" ? `SmartDesk AI · ${result.category}` : "SmartDesk · Standard receipt"}</small>
-                    <p>{result.aiResponse}</p>
-                  </div>
-                </div>
-                <button type="button" onClick={() => setResult(null)}>
-                  Submit another inquiry
-                </button>
+        <main className="customer-page">
+          <section className="customer-hero">
+            <div className="hero-copy">
+              <div className="eyebrow"><span className="eyebrow-line" /> AI-POWERED CUSTOMER EXPERIENCE</div>
+              <h1>Good conversations start with <em>being heard.</em></h1>
+              <p className="hero-description">A clearer way to get help. Tell us what you need and SmartDesk will organise your inquiry, identify the right team and prepare a helpful first response.</p>
+              <div className="hero-points">
+                <div><span className="point-icon">✓</span><span><b>Smart routing</b><small>Requests organised by category</small></span></div>
+                <div><span className="point-icon">✦</span><span><b>Thoughtful first response</b><small>AI assistance when available</small></span></div>
               </div>
-            ) : (
-              <form onSubmit={sendInquiry}>
-                <label>
-                  Full name
-                  <input
-                    required
-                    minLength={2}
-                    maxLength={80}
-                    autoComplete="name"
-                    value={form.name}
-                    onChange={(event) =>
-                      setForm({ ...form, name: event.target.value })
-                    }
-                    placeholder="Your name"
-                  />
-                </label>
-                <label>
-                  Email address
-                  <input
-                    required
-                    type="email"
-                    maxLength={254}
-                    autoComplete="email"
-                    value={form.email}
-                    onChange={(event) =>
-                      setForm({ ...form, email: event.target.value })
-                    }
-                    placeholder="you@example.com"
-                  />
-                </label>
-                <label>
-                  Your inquiry
-                  <textarea
-                    required
-                    minLength={10}
-                    maxLength={3000}
-                    rows={5}
-                    value={form.message}
-                    onChange={(event) =>
-                      setForm({ ...form, message: event.target.value })
-                    }
-                    placeholder="Describe how we can help..."
-                  />
-                </label>
-                {error && <div className="error" role="alert">{error}</div>}
-                <button className="primary" type="submit" disabled={customerBusy}>
-                  {customerBusy ? "Analyzing..." : "Send inquiry →"}
-                </button>
-                <small className="privacy">
-                  Your information is handled securely.
-                </small>
-              </form>
-            )}
+              <div className="hero-note"><span className="note-symbol">↗</span><span><b>One place for every question.</b><small>Your message is securely recorded for the team.</small></span></div>
+            </div>
+
+            <section className="inquiry-card" aria-labelledby="inquiry-title">
+              <div className="card-topline"><span className="card-kicker">LET'S TALK</span><span className="card-step">01 <i>/</i> 01</span></div>
+              <h2 id="inquiry-title">How can we help?</h2>
+              <p className="form-intro">Share a few details and we'll take it from here.</p>
+              <div className={"ai-status-pill " + aiState} role="status" aria-live="polite">
+                <span className="status-dot" />
+                {aiState === "connected" ? "AI response received" : aiState === "offline" ? "Standard mode · inquiry saving is available" : "AI availability checked on submission"}
+              </div>
+              {result ? (
+                <div className="answer-panel" role="status" aria-live="polite">
+                  <div className="success-mark">✓</div>
+                  <h3>Your inquiry is in safe hands.</h3>
+                  <p className="success-copy">We've received your message. Here's the response for this submission.</p>
+                  <div className="conversation-preview">
+                    <div className="conversation-bubble customer-bubble"><small>YOUR MESSAGE</small><p>{result.message}</p></div>
+                    <div className="conversation-bubble assistant-bubble"><small>{result.source === "ai" ? "SMARTDESK AI · " + result.category.toUpperCase() : "SMARTDESK · STANDARD RECEIPT"}</small><p>{result.aiResponse}</p></div>
+                  </div>
+                  <button className="secondary-action" type="button" onClick={() => setResult(null)}>Send another inquiry <span>→</span></button>
+                </div>
+              ) : (
+                <form className="customer-form" onSubmit={sendInquiry}>
+                  <label>Full name<input required minLength={2} maxLength={80} autoComplete="name" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="e.g. Alex Morgan" /></label>
+                  <label>Email address<input required type="email" maxLength={254} autoComplete="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} placeholder="you@example.com" /></label>
+                  <label>Your inquiry<textarea required minLength={10} maxLength={3000} rows={5} value={form.message} onChange={(event) => setForm({ ...form, message: event.target.value })} placeholder="Tell us a little about what you need help with..." /></label>
+                  {error && <div className="error" role="alert">{error}</div>}
+                  <button className="submit-button" type="submit" disabled={customerBusy}>{customerBusy ? "Preparing your inquiry…" : "Send inquiry"} <span>→</span></button>
+                  <div className="privacy-note"><span>♢</span> Your information is handled securely.</div>
+                </form>
+              )}
+            </section>
+          </section>
+          <section className="customer-assurance" aria-label="How SmartDesk works">
+            <div><span className="assurance-number">01</span><span><b>Tell us what's on your mind</b><small>Share your question in a few simple steps.</small></span></div>
+            <div><span className="assurance-number">02</span><span><b>We organise your inquiry</b><small>Your message is categorised for the right workflow.</small></span></div>
+            <div><span className="assurance-number">03</span><span><b>Your team can follow up</b><small>Every valid inquiry is securely saved.</small></span></div>
           </section>
         </main>
       ) : (
-        <main className="admin">
-          <section className="panel" aria-labelledby="workspace-title">
-            {!token ? (
-              <>
-                <label>TEAM ACCESS</label>
-                <h2 id="workspace-title">Welcome back.</h2>
-                <p>Sign in to manage customer conversations.</p>
-                <form onSubmit={signIn} autoComplete="off">
-                  <label>
-                    Admin email
-                    <input
-                      type="email"
-                      name="smartdesk-admin-email"
-                      required
-                      autoComplete="off"
-                      value={credentials.email}
-                      onChange={(event) =>
-                        setCredentials({ ...credentials, email: event.target.value })
-                      }
-                    />
-                  </label>
-                  <label>
-                    Password
-                    <input
-                      type="password"
-                      name="smartdesk-admin-password"
-                      required
-                      autoComplete="new-password"
-                      value={credentials.password}
-                      onChange={(event) =>
-                        setCredentials({ ...credentials, password: event.target.value })
-                      }
-                    />
-                  </label>
+        <main className="admin-page">
+          {!token ? (
+            <section className="login-layout">
+              <div className="login-story">
+                <div className="eyebrow"><span className="eyebrow-line" /> SMARTDESK TEAM</div>
+                <h1>Every conversation,<br /><em>in good hands.</em></h1>
+                <p>Sign in to your secure workspace to review customer inquiries, follow up with your team and keep every request moving.</p>
+                <div className="login-trust"><span className="trust-icon">⌑</span><span><b>Private team access</b><small>Authorised workspace for support teams.</small></span></div>
+              </div>
+              <section className="login-card" aria-labelledby="workspace-title">
+                <div className="login-symbol">✳</div>
+                <div className="card-kicker">WELCOME BACK</div>
+                <h2 id="workspace-title">Sign in to continue</h2>
+                <p>Enter your administrator credentials below.</p>
+                <form className="customer-form" onSubmit={signIn} autoComplete="off">
+                  <label>Admin email<input type="email" name="smartdesk-admin-email" required autoComplete="off" value={credentials.email} onChange={(event) => setCredentials({ ...credentials, email: event.target.value })} placeholder="admin@example.com" /></label>
+                  <label>Password<input type="password" name="smartdesk-admin-password" required autoComplete="new-password" value={credentials.password} onChange={(event) => setCredentials({ ...credentials, password: event.target.value })} placeholder="Enter your password" /></label>
                   {error && <div className="error" role="alert">{error}</div>}
-                  <button className="primary" type="submit" disabled={adminBusy}>
-                    {adminBusy ? "Signing in..." : "Sign in →"}
-                  </button>
+                  <button className="submit-button" type="submit" disabled={adminBusy}>{adminBusy ? "Signing in…" : "Open workspace"} <span>→</span></button>
                 </form>
-              </>
-            ) : (
-              <>
-                <div className="dashhead">
-                  <div>
-                    <label>OVERVIEW</label>
-                    <h2 id="workspace-title">Inquiry workspace</h2>
-                  </div>
-                  <div className="admin-actions">
-                    <button type="button" onClick={() => void refreshInquiries(token)} disabled={refreshing}>
-                      {refreshing ? "Refreshing..." : "↻ Refresh"}
-                    </button>
-                    <button type="button" onClick={goToCustomerView}>
-                      Customer view
-                    </button>
-                    <button type="button" onClick={signOut}>Sign out</button>
-                  </div>
+                <div className="privacy-note"><span>♢</span> Secure administrator sign-in</div>
+              </section>
+            </section>
+          ) : (
+            <div className="workspace-layout">
+              <aside className="workspace-sidebar">
+                <div className="sidebar-brand"><span className="brand-mark">✳</span><span>SmartDesk<small>ADMIN WORKSPACE</small></span></div>
+                <div className="sidebar-label">WORKSPACE</div>
+                <a className="sidebar-item current" href="#dashboard-summary" onClick={(event) => { event.preventDefault(); document.getElementById("dashboard-summary")?.scrollIntoView({ behavior: "smooth" }); }}><span>▦</span> Overview</a>
+                <a className="sidebar-item" href="#category-analytics" onClick={(event) => { event.preventDefault(); document.getElementById("category-analytics")?.scrollIntoView({ behavior: "smooth" }); }}><span>◫</span> Analytics</a>
+                <a className="sidebar-item" href="#conversation-list" onClick={(event) => { event.preventDefault(); document.getElementById("conversation-list")?.scrollIntoView({ behavior: "smooth" }); }}><span>☷</span> Conversations</a>
+                <div className="sidebar-bottom"><div className="sidebar-secure"><span className="secure-dot" /><span><b>Workspace secure</b><small>Admin session active</small></span></div><button type="button" onClick={goToCustomerView}>← Customer portal</button><button type="button" onClick={signOut}>Sign out</button></div>
+              </aside>
+
+              <section className="workspace-main">
+                <div className="workspace-heading">
+                  <div><div className="eyebrow"><span className="eyebrow-line" /> CUSTOMER OPERATIONS</div><h1>Good afternoon.</h1><p>Here's what's happening with your customer conversations.</p></div>
+                  <button className="refresh-button" type="button" onClick={() => void refreshInquiries(token)} disabled={refreshing}><span>↻</span> {refreshing ? "Refreshing…" : "Refresh data"}</button>
                 </div>
-
-                <nav className="workspace-shortcuts" aria-label="Workspace sections">
-                  <button type="button" onClick={() => document.getElementById("dashboard-summary")?.scrollIntoView({ behavior: "smooth" })}>Overview</button>
-                  <button type="button" onClick={() => document.getElementById("category-analytics")?.scrollIntoView({ behavior: "smooth" })}>Analytics</button>
-                  <button type="button" onClick={() => document.getElementById("conversation-list")?.scrollIntoView({ behavior: "smooth" })}>Conversations</button>
-                </nav>
-
-                <div className="stats" id="dashboard-summary" aria-label="Inquiry status summary">
-                  <div>
-                    <small>Total inquiries</small>
-                    <b>{summary.total}</b>
-                  </div>
-                  <div>
-                    <small>Pending</small>
-                    <b>{summary.byStatus.Pending}</b>
-                  </div>
-                  <div>
-                    <small>Open</small>
-                    <b>{summary.byStatus.Open}</b>
-                  </div>
-                  <div>
-                    <small>In progress</small>
-                    <b>{summary.byStatus["In Progress"]}</b>
-                  </div>
-                  <div>
-                    <small>Resolved</small>
-                    <b>{summary.byStatus.Resolved}</b>
-                  </div>
-                </div>
-
-                {error && <div className="error" role="alert">{error}</div>}
-
-                <div className="processing-stats" aria-label="AI processing summary">
-                  <div className="processing-card ai-card"><small>AI PROCESSED</small><b>{summary.aiProcessed}</b><span>Successfully answered by AI</span></div>
-                  <div className="processing-card fallback-card"><small>STANDARD / FALLBACK SAVED</small><b>{summary.fallbackSaved}</b><span>Safely stored without an AI response</span></div>
-                </div>
-
-                <section className="status-analytics" id="category-analytics" aria-labelledby="status-analytics-title">
-                  <div className="analytics-heading">
-                    <div><label>WORKLOAD BREAKDOWN</label><h3 id="status-analytics-title">Inquiry status analytics</h3></div>
-                    <span>Matching inquiries · {summary.total}</span>
-                  </div>
-                  <div className="status-bars">
-                    {statusAnalytics.map((entry) => (
-                      <div className="status-bar-row" key={entry.label}>
-                        <div className="status-bar-label"><span>{entry.label}</span><b>{entry.count}</b></div>
-                        <div className="status-bar-track" role="img" aria-label={`${entry.label}: ${entry.count} inquiries`}>
-                          <span style={{ width: `${(entry.count / maxStatusCount) * 100}%` }} />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+                {error && <div className="error workspace-error" role="alert">{error}</div>}
+                <section className="metric-grid" id="dashboard-summary" aria-label="Inquiry status summary">
+                  <article className="metric-card metric-primary"><div className="metric-label">TOTAL INQUIRIES <span>↗</span></div><b>{summary.total}</b><small>All recorded conversations</small></article>
+                  <article className="metric-card"><div className="metric-label">PENDING <span className="metric-dot pending-dot" /></div><b>{summary.byStatus.Pending}</b><small>Awaiting review</small></article>
+                  <article className="metric-card"><div className="metric-label">OPEN <span className="metric-dot open-dot" /></div><b>{summary.byStatus.Open}</b><small>Ready for follow-up</small></article>
+                  <article className="metric-card"><div className="metric-label">IN PROGRESS <span className="metric-dot progress-dot" /></div><b>{summary.byStatus["In Progress"]}</b><small>Being handled</small></article>
+                  <article className="metric-card"><div className="metric-label">RESOLVED <span className="metric-dot resolved-dot" /></div><b>{summary.byStatus.Resolved}</b><small>Successfully completed</small></article>
                 </section>
 
-                <section className="category-overview" aria-label="Category overview for the current page">
-                  <div className="category-overview-heading"><h3>Category overview</h3><span>Current page</span></div>
-                  <div className="category-overview-grid">
-                    {(["Sales", "Support", "General", "Complaint"] as Category[]).map((category) => (
-                      <div className="category-tile" key={category}><span>{category}</span><b>{items.filter((item) => item.category === category).length}</b></div>
-                    ))}
-                  </div>
+                <section className="insight-grid" aria-label="Inquiry processing summary">
+                  <article className="insight-card ai-insight"><div className="insight-icon">✦</div><div><small>AI-ASSISTED RESPONSES</small><b>{summary.aiProcessed}</b><span>Successfully processed by AI</span></div></article>
+                  <article className="insight-card fallback-insight"><div className="insight-icon">◷</div><div><small>SAVED WITHOUT AI</small><b>{summary.fallbackSaved}</b><span>Stored safely in standard mode</span></div></article>
                 </section>
 
-                <div className="list-heading" id="conversation-list">
-                  <div>
-                    <h3>Customer conversations</h3>
-                    <small className="result-count">
-                      Showing {filteredItems.length} on this page · {pagination.total} matching inquiries
-                    </small>
-                  </div>
-                  <div className="filters">
-                    <input
-                      className="search-input"
-                      type="search"
-                      aria-label="Search customer inquiries"
-                      placeholder="Search conversations..."
-                      value={searchTerm}
-                      onChange={(event) => setSearchTerm(event.target.value)}
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter") {
-                          event.preventDefault();
-                          void refreshInquiries(token, 1, categoryFilter, statusFilter, searchTerm);
-                        }
-                      }}
-                    />
-                    <button
-                      className="search-button"
-                      type="button"
-                      onClick={() => void refreshInquiries(token, 1, categoryFilter, statusFilter, searchTerm)}
-                      disabled={refreshing}
-                    >
-                      Search
-                    </button>
-                    <select
-                      aria-label="Filter by category"
-                      value={categoryFilter}
-                      onChange={(event) => { const value = event.target.value; setCategoryFilter(value); void refreshInquiries(token, 1, value, statusFilter, searchTerm); }}
-                    >
-                      <option>All</option>
-                      <option>Sales</option>
-                      <option>Support</option>
-                      <option>General</option>
-                      <option>Complaint</option>
-                    </select>
-                    <select
-                      aria-label="Filter by status"
-                      value={statusFilter}
-                      onChange={(event) => { const value = event.target.value; setStatusFilter(value); void refreshInquiries(token, 1, categoryFilter, value, searchTerm); }}
-                    >
-                      <option>All</option>
-                      <option>Pending</option>
-                      <option>Open</option>
-                      <option>In Progress</option>
-                      <option>Resolved</option>
-                    </select>
-                  </div>
-                </div>
+                <section className="analytics-card" id="category-analytics" aria-labelledby="analytics-title">
+                  <div className="section-heading"><div><div className="card-kicker">WORKLOAD OVERVIEW</div><h2 id="analytics-title">Inquiry status</h2></div><span className="subtle-count">{summary.total} total</span></div>
+                  <div className="analytics-list">{statusAnalytics.map((entry) => (
+                    <div className="analytics-row" key={entry.label}><div className="analytics-label"><span>{entry.label}</span><b>{entry.count}</b></div><div className="analytics-track" role="img" aria-label={entry.label + ": " + entry.count + " inquiries"}><span style={{ width: ((entry.count / maxStatusCount) * 100) + "%" }} /></div></div>
+                  ))}</div>
+                </section>
 
-                <div className="pagination-controls" aria-label="Inquiry pagination">
-                  <button type="button" onClick={() => void refreshInquiries(token, page - 1)} disabled={refreshing || page <= 1}>← Previous</button>
-                  <span>Page {pagination.page} of {pagination.totalPages}</span>
-                  <button type="button" onClick={() => void refreshInquiries(token, page + 1)} disabled={refreshing || page >= pagination.totalPages}>Next →</button>
-                </div>
+                <section className="category-card" aria-label="Category overview for current page">
+                  <div className="section-heading"><div><div className="card-kicker">INQUIRY ROUTING</div><h2>By category</h2></div><span className="subtle-count">Current page</span></div>
+                  <div className="category-grid">{(["Sales", "Support", "General", "Complaint"] as Category[]).map((category) => (
+                    <div className="category-stat" key={category}><span className={"category-symbol category-" + category.toLowerCase()}>{category === "Sales" ? "↗" : category === "Support" ? "✧" : category === "General" ? "◉" : "!"}</span><span><small>{category}</small><b>{items.filter((item) => item.category === category).length}</b></span></div>
+                  ))}</div>
+                </section>
 
-                <div className="inquiry-groups">
-                  <section className="inquiry-group ai-group">
-                    <div className="group-heading"><h3>AI processed inquiries</h3><span>{aiFilteredItems.length}</span></div>
-                    <p>Inquiries successfully categorized and answered by the AI provider.</p>
-                    {aiFilteredItems.length === 0 ? <div className="group-empty">No AI-processed inquiries in this view.</div> : aiFilteredItems.map((item) => (
-                      <article className="record" key={item._id}>
-                        <div><b>{item.name}</b> <span className="tag ai-tag">AI PROCESSED</span>
-                          <small>{item.email} · {item.category} · {new Date(item.createdAt).toLocaleString()}</small>
-                          <p>{item.message}</p><p className="response">{item.aiResponse}</p><button className="detail-button" type="button" onClick={() => setSelectedInquiry(item)}>View details</button></div>
-                        <select aria-label={`Update status for inquiry from ${item.name}`} value={item.status} disabled={updatingId === item._id} onChange={(event) => void updateStatus(item._id, event.target.value as Status)}>
-                          <option>Pending</option><option>Open</option><option>In Progress</option><option>Resolved</option>
-                        </select>
-                      </article>
-                    ))}
-                  </section>
-                  <section className="inquiry-group fallback-group">
-                    <div className="group-heading"><h3>Standard / fallback inquiries</h3><span>{fallbackFilteredItems.length}</span></div>
-                    <p>Inquiries saved securely when AI is not configured or the provider is unavailable.</p>
-                    {fallbackFilteredItems.length === 0 ? <div className="group-empty">No standard or fallback inquiries in this view.</div> : fallbackFilteredItems.map((item) => (
-                      <article className="record" key={item._id}>
-                        <div><b>{item.name}</b> <span className="tag fallback-tag">{item.source === "sample" ? "SAMPLE" : "SAVED WITHOUT AI"}</span>
-                          <small>{item.email} · {item.category} · {new Date(item.createdAt).toLocaleString()}</small>
-                          <p>{item.message}</p><p className="response">{item.aiResponse}</p><button className="detail-button" type="button" onClick={() => setSelectedInquiry(item)}>View details</button></div>
-                        <select aria-label={`Update status for inquiry from ${item.name}`} value={item.status} disabled={updatingId === item._id} onChange={(event) => void updateStatus(item._id, event.target.value as Status)}>
-                          <option>Pending</option><option>Open</option><option>In Progress</option><option>Resolved</option>
-                        </select>
-                      </article>
-                    ))}
-                  </section>
-                </div>
+                <section className="conversations-section" id="conversation-list">
+                  <div className="conversations-heading"><div><div className="card-kicker">CUSTOMER INBOX</div><h2>Conversations</h2><p>Review messages and manage each inquiry's progress.</p></div><span className="inbox-count">{pagination.total} records</span></div>
+                  <div className="filter-toolbar">
+                    <input className="search-input" type="search" aria-label="Search customer inquiries" placeholder="Search name, email or message…" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void refreshInquiries(token, 1, categoryFilter, statusFilter, searchTerm); } }} />
+                    <button className="filter-search" type="button" onClick={() => void refreshInquiries(token, 1, categoryFilter, statusFilter, searchTerm)} disabled={refreshing}>Search</button>
+                    <select aria-label="Filter by category" value={categoryFilter} onChange={(event) => { const value = event.target.value; setCategoryFilter(value); void refreshInquiries(token, 1, value, statusFilter, searchTerm); }}><option>All</option><option>Sales</option><option>Support</option><option>General</option><option>Complaint</option></select>
+                    <select aria-label="Filter by status" value={statusFilter} onChange={(event) => { const value = event.target.value; setStatusFilter(value); void refreshInquiries(token, 1, categoryFilter, value, searchTerm); }}><option>All</option><option>Pending</option><option>Open</option><option>In Progress</option><option>Resolved</option></select>
+                  </div>
+                  <div className="inbox-groups">
+                    <section className="inbox-group">
+                      <div className="inbox-group-heading"><div><span className="group-indicator ai-indicator" /><h3>AI-assisted</h3></div><span>{aiFilteredItems.length}</span></div>
+                      {aiFilteredItems.length === 0 ? <div className="empty-inbox">No AI-assisted inquiries in this view.</div> : aiFilteredItems.map((item) => (
+                        <article className="inbox-record" key={item._id}>
+                          <div className="record-main"><div className="record-top"><b>{item.name}</b><span className="record-tag ai-tag">AI RESPONSE</span><span className="record-category">{item.category}</span></div><small>{item.email} · {new Date(item.createdAt).toLocaleString()}</small><p>{item.message}</p><div className="record-response">{item.aiResponse}</div><button className="view-details" type="button" onClick={() => setSelectedInquiry(item)}>View conversation details →</button></div>
+                          <label className="status-control"><small>STATUS</small><select aria-label={"Update status for inquiry from " + item.name} value={item.status} disabled={updatingId === item._id} onChange={(event) => void updateStatus(item._id, event.target.value as Status)}><option>Pending</option><option>Open</option><option>In Progress</option><option>Resolved</option></select></label>
+                        </article>
+                      ))}
+                    </section>
+                    <section className="inbox-group">
+                      <div className="inbox-group-heading"><div><span className="group-indicator standard-indicator" /><h3>Standard processing</h3></div><span>{fallbackFilteredItems.length}</span></div>
+                      {fallbackFilteredItems.length === 0 ? <div className="empty-inbox">No standard or fallback inquiries in this view.</div> : fallbackFilteredItems.map((item) => (
+                        <article className="inbox-record" key={item._id}>
+                          <div className="record-main"><div className="record-top"><b>{item.name}</b><span className="record-tag standard-tag">{item.source === "sample" ? "SAMPLE" : "SAVED WITHOUT AI"}</span><span className="record-category">{item.category}</span></div><small>{item.email} · {new Date(item.createdAt).toLocaleString()}</small><p>{item.message}</p><div className="record-response">{item.aiResponse}</div><button className="view-details" type="button" onClick={() => setSelectedInquiry(item)}>View conversation details →</button></div>
+                          <label className="status-control"><small>STATUS</small><select aria-label={"Update status for inquiry from " + item.name} value={item.status} disabled={updatingId === item._id} onChange={(event) => void updateStatus(item._id, event.target.value as Status)}><option>Pending</option><option>Open</option><option>In Progress</option><option>Resolved</option></select></label>
+                        </article>
+                      ))}
+                    </section>
+                  </div>
+                  <div className="pagination-controls"><button type="button" onClick={() => void refreshInquiries(token, page - 1)} disabled={refreshing || page <= 1}>← Previous</button><span>Page {pagination.page} of {pagination.totalPages}</span><button type="button" onClick={() => void refreshInquiries(token, page + 1)} disabled={refreshing || page >= pagination.totalPages}>Next →</button></div>
+                </section>
 
                 {selectedInquiry && (
-                  <section className="inquiry-detail" aria-labelledby="inquiry-detail-title">
-                    <div className="detail-heading"><div><label>CONVERSATION DETAILS</label><h3 id="inquiry-detail-title">{selectedInquiry.name}</h3></div><button type="button" onClick={() => setSelectedInquiry(null)}>Close</button></div>
+                  <section className="detail-card" aria-labelledby="inquiry-detail-title">
+                    <div className="section-heading"><div><div className="card-kicker">FULL CONVERSATION</div><h2 id="inquiry-detail-title">{selectedInquiry.name}</h2></div><button className="close-detail" type="button" onClick={() => setSelectedInquiry(null)}>Close ×</button></div>
                     <div className="detail-meta"><span>{selectedInquiry.email}</span><span>{selectedInquiry.category}</span><span>{selectedInquiry.status}</span><span>{new Date(selectedInquiry.createdAt).toLocaleString()}</span><span>{selectedInquiry.source === "ai" ? "AI processed" : "Standard / fallback"}</span></div>
-                    <div className="detail-message"><small>CUSTOMER INQUIRY</small><p>{selectedInquiry.message}</p></div>
+                    <div className="detail-message"><small>CUSTOMER MESSAGE</small><p>{selectedInquiry.message}</p></div>
                     <div className="detail-response"><small>{selectedInquiry.source === "ai" ? "AI RESPONSE" : "STANDARD RECEIPT"}</small><p>{selectedInquiry.aiResponse}</p></div>
                   </section>
                 )}
-              </>
-            )}
-          </section>
+                <footer className="workspace-footer">SmartDesk AI <span>Customer operations workspace</span></footer>
+              </section>
+            </div>
+          )}
         </main>
       )}
-
-      <footer>
-        © {new Date().getFullYear()} SmartDesk AI
-        <span>Thoughtful support, powered by intelligence.</span>
-      </footer>
+      <footer className="site-footer">© {new Date().getFullYear()} SmartDesk AI <span>Thoughtful support, powered by intelligence.</span></footer>
     </div>
   );
 }
