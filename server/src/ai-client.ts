@@ -83,13 +83,13 @@ function extractResponsesStreamText(body: string): unknown {
   const deltas: string[] = [];
   let completedResponse: unknown;
 
-  for (const block of body.split(/\\r?\\n\\r?\\n/)) {
-    const lines = block.split(/\\r?\\n/);
+  for (const block of body.split(/\r?\n\r?\n/)) {
+    const lines = block.split(/\r?\n/);
     const eventName = lines.find((line) => line.startsWith("event:"))?.slice(6).trim();
     const data = lines
       .filter((line) => line.startsWith("data:"))
       .map((line) => line.slice(5).trimStart())
-      .join("\\n");
+      .join("\n");
 
     if (!data || data === "[DONE]") continue;
 
