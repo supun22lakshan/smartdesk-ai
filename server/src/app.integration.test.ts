@@ -13,32 +13,41 @@ process.env.CLIENT_ORIGIN = "http://localhost:5173";
 process.env.JWT_SECRET = "integration-test-secret-with-more-than-thirty-two-characters";
 process.env.ADMIN_EMAIL = "admin@example.test";
 process.env.ADMIN_PASSWORD = "integration-test-password-123";
-process.env.AI_API_KEY = "mock-integration-key";
-process.env.AI_MODEL = "mock-integration-model";
+process.env.SUB2API_API_KEY = "mock-integration-key";
+process.env.SUB2API_MODEL = "mock-integration-model";
 process.env.AI_TIMEOUT_MS = "5000";
 
 const { app } = await import("./app.js");
 
-test("persists AI inquiries and protects the admin review workflow", async () => {
+test("persists Responses API inquiries and protects the admin review workflow", async () => {
   const mongo = await MongoMemoryServer.create({
     binary: { version: "7.0.14" },
   });
   const originalFetch = globalThis.fetch;
   let aiCalls = 0;
+  let capturedUrl = "";
+  let capturedBody: Record<string, unknown> | undefined;
 
   try {
     await mongoose.connect(mongo.getUri());
 
-    globalThis.fetch = async () => {
+    globalThis.fetch = async (input, init) => {
       aiCalls += 1;
+      capturedUrl = String(input);
+      capturedBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
       return new Response(JSON.stringify({
-        choices: [{
-          message: {
-            content: JSON.stringify({
+        id: "resp_test",
+        object: "response",
+        output: [{
+          type: "message",
+          role: "assistant",
+          content: [{
+            type: "output_text",
+            text: JSON.stringify({
               category: "Support",
               response: "We can help you investigate this issue.",
             }),
-          },
+          }],
         }],
       }), {
         status: 200,
@@ -65,6 +74,11 @@ test("persists AI inquiries and protects the admin review workflow", async () =>
     });
     assert.equal(created.status, 201);
     assert.equal(aiCalls, 1);
+    assert.equal(capturedUrl, "https://api.mwapi.dev/v1/responses");
+    assert.equal(capturedBody?.model, "mock-integration-model");
+    assert.equal(capturedBody?.input, "I need help with my recent order.");
+    assert.equal(capturedBody?.stream, false);
+    assert.equal(capturedBody?.store, false);
     assert.equal(created.body.inquiry.category, "Support");
     assert.equal(created.body.inquiry.status, "Pending");
     assert.equal(created.body.inquiry.email, "customer@example.test");
@@ -164,7 +178,7 @@ test("persists AI inquiries and protects the admin review workflow", async () =>
       .set("Authorization", `Bearer ${login.body.token}`);
     assert.equal(invalidLimit.status, 400);
 
-    // A disconnected database must fail before contacting the paid AI provider.
+    // A disconnected database must fail before contacting the AI provider.
     await mongoose.disconnect();
     const unavailable = await request(app).post("/api/inquiries").send({
       name: "Test Customer",

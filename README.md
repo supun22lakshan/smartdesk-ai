@@ -1,6 +1,6 @@
 # SmartDesk AI
 
-AI-powered customer inquiry assistant built with React, Vite, TypeScript, Express, MongoDB and the MWAPI AI gateway.
+AI-powered customer inquiry assistant built with React, Vite, TypeScript, Express, MongoDB and the Sub2API-compatible MWAPI gateway.
 
 ## Architecture
 - `client/`: responsive React customer portal and admin workspace.
@@ -8,19 +8,19 @@ AI-powered customer inquiry assistant built with React, Vite, TypeScript, Expres
 - MongoDB stores customer details, inquiry, AI response, category, status, source and timestamps. New inquiries start with the `Pending` status.
 
 ## Requirements
-Node.js 20.19+, npm 10+, MongoDB, and the MWAPI API key supplied for the assignment.
+Node.js 20.19+, npm 10+, MongoDB, and the assignment-provided Sub2API key.
 
 ## Run locally
 1. Install dependencies from the repository root: `npm install`.
-2. Copy `.env.example` to `server/.env`.
-3. Set MongoDB connection, a random JWT secret (32+ characters), admin email/password (12+ characters), and the supplied AI key in `server/.env`.
+2. Copy `.env.example` to `.env` at the repository root.
+3. Set MongoDB connection, a random JWT secret (32+ characters), admin email/password (12+ characters), and the supplied API key in `.env`.
 4. Start both apps with `npm run dev`.
 5. Frontend: http://localhost:5173 ; API health: http://localhost:5000/api/health
 6. Production build: `npm run build`.
 7. Run automated tests: `npm test`.
 8. Check dependency advisories: `npm audit --audit-level=high`.
 
-Never commit `server/.env`, API keys, database credentials or production secrets.
+Never commit `.env`, API keys, database credentials or production secrets.
 
 ## API
 - `GET /api/health` — API and database health.
@@ -30,7 +30,7 @@ Never commit `server/.env`, API keys, database credentials or production secrets
 - `PATCH /api/inquiries/:id/status` — admin JWT-protected status update.
 
 ## Security and quota controls
-Automated AI adapter tests use a mocked `fetch` implementation; database integration tests use an isolated MongoDB Memory Server and mocked AI provider; they do not contact MWAPI and do not consume the assignment's API credit. A live provider request is intentionally kept out of CI and should be performed only once during final verification with approval.
+Automated AI adapter tests use a mocked `fetch` implementation; database integration tests use an isolated MongoDB Memory Server and mocked AI provider; they do not contact the live gateway and do not consume the assignment's API credit. A live provider request is intentionally kept out of CI and should be performed only once during final verification with the user's approval.
 
 Zod 4 validates input; Helmet sets security headers; CORS is restricted to the configured client origin; API responses use no-store caching for customer data; inquiry submissions are rate limited to five per 15 minutes per IP; admin login is rate limited; admin routes require an eight-hour signed JWT. AI credentials stay on the server and are never exposed to Vite. The AI adapter makes one provider request per valid inquiry, limits generated output, applies a timeout, and does not fabricate responses when the provider is unavailable. Sample records must be clearly labelled and must never be presented as live AI results.
 
@@ -40,19 +40,22 @@ Zod 4 validates input; Helmet sets security headers; CORS is restricted to the c
 ## Deployment
 
 ### API on Render
-The repository includes `render.yaml` for the Express API. Create a new Blueprint from this repository and select the `main` branch. Supply the prompted environment values:
-- `MONGODB_URI`: MongoDB connection string.
+Keep the existing Render service and MongoDB connection. Configure these environment variables on the API service:
+- `MONGODB_URI`: existing MongoDB connection string.
 - `CLIENT_ORIGIN`: the deployed Vercel frontend origin (no trailing slash).
-- `ADMIN_EMAIL` and `ADMIN_PASSWORD`: private admin credentials.
-- `AI_API_KEY`: the assignment-provided MWAPI key.
+- `ADMIN_EMAIL` and `ADMIN_PASSWORD`: existing private admin credentials.
+- `JWT_SECRET`: existing generated secret.
+- `SUB2API_BASE_URL=https://api.mwapi.dev/v1`
+- `SUB2API_API_KEY`: the new assignment-provided key (enter it directly in Render; never commit it).
+- `SUB2API_MODEL=claude-sonnet-4-6`
 
-Render generates the JWT secret. Do not put any secret in GitHub files or frontend environment variables.
+Do not replace all Render environment variables. Add/update only the Sub2API variables and remove obsolete AI variables after confirming the new deployment is healthy. Never put any secret in GitHub files or frontend environment variables.
 
 ### Frontend on Vercel
-Import the same repository and select `main`. Set the project root directory to `client`, framework preset to Vite, build command to `npm run build`, output directory to `dist`, and environment variable `VITE_API_URL` to the Render API origin plus `/api`. After the first frontend deployment, set the Render `CLIENT_ORIGIN` to the exact Vercel site origin and redeploy the API.
+The existing Vercel frontend does not need an AI key or provider configuration. Keep `VITE_API_URL` pointed at the Render API origin plus `/api`.
 
 ## AI gateway compatibility
-The configured endpoint is `https://api.mwapi.dev/v1/chat/completions` and the configured model is `gpt-6.1-sol`. The adapter currently expects an OpenAI-compatible Chat Completions response with `choices[0].message.content` containing JSON keys `category` and `response`. Confirm compatibility with a controlled live request before recording the AI demo. Do not run repeated tests: the assignment's API credit is limited.
+The application uses the OpenAI Responses protocol at `POST https://api.mwapi.dev/v1/responses`, with the model `claude-sonnet-4-6`. It sends a single non-streaming request per valid inquiry and reads text from the Responses `output` message content. The server validates the returned JSON and accepts only the four assignment categories: Sales, Support, General, and Complaint. Automated tests mock the Responses API and do not make paid requests. Perform one controlled live verification only after the new key is saved securely and the user approves the test.
 
 ## Assignment documents
 - `docs/assignment-report.md` — technical report draft with verification boundaries.
@@ -65,7 +68,7 @@ The configured endpoint is `https://api.mwapi.dev/v1/chat/completions` and the c
 - [x] Quota-conscious single-call design and request rate limiting.
 - [x] Automated AI response parser and provider-failure tests.
 - [x] MongoDB Memory Server integration test for inquiry persistence and admin review workflow.
-- [ ] Controlled MWAPI live verification (only with approval).
+- [ ] Controlled live Sub2API verification (only with approval).
 - [x] Deployment: Vercel frontend, Render API and MongoDB persistence verified; admin status updates persist after refresh.
-- [ ] Live MWAPI AI verification: blocked by the provider returning `model_not_found` for the configured model in the supplied key group. Do not claim the AI integration is live until a genuine response is verified.
+- [ ] Live AI verification: verify one genuine Claude Sonnet response through the supplied Sub2API key before claiming the integration is live.
 - [ ] Demo recording and final submission: record the genuine AI workflow only after provider compatibility is resolved; otherwise clearly disclose the fallback limitation.

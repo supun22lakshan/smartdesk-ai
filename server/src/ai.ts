@@ -5,9 +5,9 @@ export { parseAiContent } from "./ai-parser.js";
 
 export function askAi(message: string) {
   return requestAiCompletion(message, {
-    apiUrl: env.AI_API_URL,
-    apiKey: env.AI_API_KEY,
-    model: env.AI_MODEL,
+    apiUrl: `${env.SUB2API_BASE_URL.replace(/\/+$/, "")}/responses`,
+    apiKey: env.SUB2API_API_KEY,
+    model: env.SUB2API_MODEL,
     timeoutMs: env.AI_TIMEOUT_MS,
   });
 }
