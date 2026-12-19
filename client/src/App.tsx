@@ -93,6 +93,13 @@ export default function App() {
   });
   const aiFilteredItems = filteredItems.filter((item) => item.source === "ai");
   const fallbackFilteredItems = filteredItems.filter((item) => item.source !== "ai");
+  const statusAnalytics: { label: Status; count: number }[] = [
+    { label: "Pending", count: summary.byStatus.Pending },
+    { label: "Open", count: summary.byStatus.Open },
+    { label: "In Progress", count: summary.byStatus["In Progress"] },
+    { label: "Resolved", count: summary.byStatus.Resolved },
+  ];
+  const maxStatusCount = Math.max(1, ...statusAnalytics.map((entry) => entry.count));
 
   async function sendInquiry(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -443,7 +450,13 @@ export default function App() {
                   </div>
                 </div>
 
-                <div className="stats" aria-label="Inquiry status summary">
+                <nav className="workspace-shortcuts" aria-label="Workspace sections">
+                  <button type="button" onClick={() => document.getElementById("dashboard-summary")?.scrollIntoView({ behavior: "smooth" })}>Overview</button>
+                  <button type="button" onClick={() => document.getElementById("category-analytics")?.scrollIntoView({ behavior: "smooth" })}>Analytics</button>
+                  <button type="button" onClick={() => document.getElementById("conversation-list")?.scrollIntoView({ behavior: "smooth" })}>Conversations</button>
+                </nav>
+
+                <div className="stats" id="dashboard-summary" aria-label="Inquiry status summary">
                   <div>
                     <small>Total inquiries</small>
                     <b>{summary.total}</b>
@@ -473,6 +486,23 @@ export default function App() {
                   <div className="processing-card fallback-card"><small>STANDARD / FALLBACK SAVED</small><b>{summary.fallbackSaved}</b><span>Safely stored without an AI response</span></div>
                 </div>
 
+                <section className="status-analytics" id="category-analytics" aria-labelledby="status-analytics-title">
+                  <div className="analytics-heading">
+                    <div><label>WORKLOAD BREAKDOWN</label><h3 id="status-analytics-title">Inquiry status analytics</h3></div>
+                    <span>Matching inquiries · {summary.total}</span>
+                  </div>
+                  <div className="status-bars">
+                    {statusAnalytics.map((entry) => (
+                      <div className="status-bar-row" key={entry.label}>
+                        <div className="status-bar-label"><span>{entry.label}</span><b>{entry.count}</b></div>
+                        <div className="status-bar-track" role="img" aria-label={`${entry.label}: ${entry.count} inquiries`}>
+                          <span style={{ width: `${(entry.count / maxStatusCount) * 100}%` }} />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+
                 <section className="category-overview" aria-label="Category overview for the current page">
                   <div className="category-overview-heading"><h3>Category overview</h3><span>Current page</span></div>
                   <div className="category-overview-grid">
@@ -482,7 +512,7 @@ export default function App() {
                   </div>
                 </section>
 
-                <div className="list-heading">
+                <div className="list-heading" id="conversation-list">
                   <div>
                     <h3>Customer conversations</h3>
                     <small className="result-count">
