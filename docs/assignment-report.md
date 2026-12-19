@@ -1,65 +1,63 @@
 # SmartDesk AI — Assignment Technical Report
 
 **Project:** SmartDesk AI — AI Customer Inquiry Assistant  
-**Implementation branch:** `main` (the former `react-rebuild` branch is retained as a backup)  
-**Stack:** React, Vite, TypeScript, Node.js, Express, MongoDB/Mongoose, Sub2API-compatible MWAPI gateway
+**Selected option:** Option A  
+**Repository:** https://github.com/supun22lakshan/smartdesk-ai  
+**Frontend:** https://smartdesk-ai-xi.vercel.app  
+**Admin:** https://smartdesk-ai-xi.vercel.app/#admin  
+**Backend:** https://smartdesk-ai-api-ii3m.onrender.com
 
 ## 1. Problem and solution
-SmartDesk AI provides a customer inquiry form and an administrative workspace. A valid customer inquiry is sent to the server for AI classification and response, then saved to MongoDB with its category, response, status and timestamps. If the provider is unavailable, the inquiry is still saved using the clearly labelled fallback path; the application does not present fallback text as an AI-generated answer.
+SmartDesk AI provides a customer inquiry form and an administrative workspace. A valid customer inquiry is sent to the backend AI service for a helpful response and classification into exactly one of Sales, Support, General or Complaint. The inquiry, response, category, status and timestamps are saved in MongoDB. If the provider is unavailable, the inquiry is still saved through a clearly labelled fallback path; fallback text is not presented as AI-generated content.
 
-## 2. Architecture
-- **Frontend:** React + TypeScript + Vite. Customer submission view and admin workspace are responsive.
-- **Backend:** Express + TypeScript. REST endpoints validate requests, invoke the AI adapter, authenticate administrators and persist records.
-- **Database:** MongoDB/Mongoose inquiry model stores name, email, message, category, AI response, status, source and timestamps.
-- **AI gateway:** Server-side adapter configured for the company-provided Sub2API-compatible gateway, using the OpenAI Responses protocol at `/v1/responses` and the `claude-sonnet-4-6` model. Live compatibility with the newly supplied key remains to be verified once.
+## 2. Technology and architecture
+- **Frontend:** React, Vite and TypeScript. Responsive customer inquiry and admin interfaces.
+- **Backend:** Node.js, Express and TypeScript REST API.
+- **Database:** MongoDB with Mongoose.
+- **AI:** Company-provided Sub2API-compatible MWAPI gateway, using model `claude-sonnet-4-6` and the OpenAI Responses API format.
+- **Hosting:** Vercel frontend and Render backend.
 
-## 3. Main functionality
-- Customer inquiry submission with client- and server-side field validation.
-- One AI request per valid inquiry; category is restricted to Sales, Support, General or Complaint.
-- Inquiry persistence with initial Pending status and automatic creation/update timestamps.
-- Admin login and expiring JWT session.
-- Admin inquiry list with text search across customer name, email, inquiry, AI response and category; category/status filters, manual refresh, expired-session handling and status updates (Pending, Open, In Progress, Resolved).
-- Source label distinguishes AI-generated records from fallback/sample records.
+The browser submits inquiries to the Express API. The backend validates the input, makes one authenticated AI request, validates the AI output, and persists the inquiry in MongoDB. Admin endpoints require authentication and retrieve/update saved records.
 
-## 4. Security and cost controls
-- The Sub2API key is read only by the backend and must be stored in deployment secrets or a private local environment file.
-- Helmet security headers, restricted CORS origin and no-store response caching for inquiry data.
-- Request body size limit and Zod 4 validation; dependencies are checked by automated audit.
-- Public inquiry endpoint limited to five submissions per IP per 15 minutes; admin login is rate limited.
-- Admin endpoints require an eight-hour JWT signed with a server-only secret and verified issuer/admin identity.
-- AI calls have a timeout, concise output limit and strict response validation. No automatic retry is performed, and provider failures are not replaced with fabricated AI responses.
-- The assignment's limited API credit is protected by using one AI request per inquiry and mocked provider tests. Automated tests do not consume provider credit.
+## 3. Database design and workflow
+Inquiry records include customer details, inquiry message, AI response, category, status, source and timestamps. New records start with `Pending`. Admin users can browse and search inquiries, filter by category/status, and update status through the protected API. Status changes persist in MongoDB and remain after refresh.
 
-## 5. Automated verification
-The previous `main` commit passed dependency installation, dependency audit, production build and 26 automated tests. This migration updates the mocked integration test to exercise the Responses API request/response shape. The new branch's CI run must pass before merging.
+## 4. AI integration
+The API key is stored only as a backend environment variable (`SUB2API_API_KEY`) in Render or a private local `.env`. It is not included in frontend code or the public repository.
 
-CI validates code, build, dependency audit and mocked automated tests. It does not prove that the external account can access the configured model.
+The backend sends one request to `POST /v1/responses` with model `claude-sonnet-4-6`, a concise instruction requiring JSON containing only `category` and `response`, and a bounded output token limit. Streaming is enabled; the server extracts completed/delta output text and validates the JSON against the exact four allowed categories. The request disables provider-side storage. Timeouts, quota/authentication errors and malformed output are handled without automatic retries. The application does not invent an AI answer when the provider fails.
 
-## 6. External integration and deployment verification
-### Previously verified deployment state (19 December 2026)
-- **Frontend:** https://smartdesk-ai-xi.vercel.app
-- **Backend:** https://smartdesk-ai-api-ii3m.onrender.com
-- **Database:** Render backend is connected to MongoDB. A submitted test inquiry was confirmed saved in the `smartdesk_ai.inquiries` collection.
-- **Admin workflow:** Admin sign-in, inquiry listing, filters and status updates were verified; status changes persisted after refresh.
-- **Previous AI configuration:** The former key/configuration returned HTTP 404 with `model_not_found` for `gpt-6.1-sol`. The inquiry was saved through fallback mode; the UI correctly indicated that AI was unavailable. This did not prove a successful AI integration.
+A genuine deployed AI response was manually received and displayed for the order-tracking test inquiry. The response was classified as **Support**. This confirms that the supplied gateway configuration successfully completed at least one real request. The assistant correctly explained that it cannot directly inspect private order tracking systems.
 
-### New provider configuration
-The company has supplied a new key and configuration:
-- Provider identifier: `sub2api`
-- Model and review model: `claude-sonnet-4-6`
-- Base URL: `https://api.mwapi.dev/v1`
-- Protocol: OpenAI Responses API (`POST /v1/responses`)
-- Server secret name: `SUB2API_API_KEY`
+## 5. Security and reliability
+- API credentials and database secrets remain server-side.
+- `.env` is ignored by Git; `.env.example` contains placeholders only.
+- Helmet security headers and restricted CORS are configured.
+- Zod validation and request size limits protect API inputs.
+- Inquiry submissions and admin login are rate limited.
+- Admin APIs require a signed, expiring JWT.
+- Customer data responses use no-store caching.
+- Provider requests have a timeout and no automatic retry.
+- Fallback responses are clearly distinguished from genuine AI output.
 
-The application now sends one non-streaming Responses API request per valid inquiry, with storage disabled in the request, and extracts text from the Responses output message. The result is still validated against the exact required JSON shape and allowed categories.
+## 6. Testing and verification
+- Latest GitHub Actions workflow on `main`: successful.
+- Dependency audit: successful.
+- Production frontend/backend build: successful.
+- Automated tests: successful. AI provider calls are mocked in CI and do not consume the limited live API quota.
+- MongoDB inquiry persistence and admin review/status update workflow: verified in the deployed application; status changes persist after refresh.
+- Render latest backend deployment: live.
+- Vercel frontend: live.
+- Live AI: one genuine provider-generated response was manually confirmed in the deployed customer interface.
 
-### Remaining verification
-- CI must pass on this migration branch.
-- Configure the new key directly in the Render service as `SUB2API_API_KEY`; never paste it into GitHub or the chat.
-- After deployment and the key is securely configured, perform one controlled live AI verification only with explicit approval. Automated tests use mocked fetch and do not consume provider credit.
-- Record the genuine AI workflow in the demo only after the live response is confirmed.
+## 7. Challenges and solutions
+The initial gateway integration returned a successful HTTP status but the application could not extract the streamed output text. The response parser was updated to handle output-text delta and completed events, with automated tests covering the stream format. Safe diagnostics were added without logging API credentials or customer prompt contents. The final manual test confirmed that the real AI response is now displayed.
 
-The existing frontend, backend, MongoDB persistence and admin workflow were previously verified. The new live AI integration must not be described as working until the controlled verification succeeds.
+## 8. Limitations and future improvements
+The assistant cannot access private order, billing or delivery systems unless connected to those business systems. It therefore provides guidance and recommends contacting the relevant support team rather than claiming to perform account-specific actions. Provider availability and remaining quota depend on the supplied account. Future improvements could include connecting verified order-management systems and adding role-based support-agent workflows.
 
-## 7. Repository and CI
-Source code: https://github.com/supun22lakshan/smartdesk-ai
+## 9. Submission items
+- Source code: public GitHub repository linked above.
+- Working deployment: Vercel frontend and Render backend linked above.
+- Setup instructions: repository README.
+- Demo recording: to be recorded and included with the final submission.
