@@ -146,7 +146,7 @@ test("extracts completed output text when a stream has no usable delta text", as
     `data: ${JSON.stringify({ type: "response.completed", response: { status: "completed", output: [] } })}`,
     "",
     "",
-  ].join("\\n");
+  ].join("\n");
 
   const result = await requestAiCompletion("Where is my order?", config, async () =>
     new Response(body, {
