@@ -130,6 +130,52 @@ function extractResponsesBodyText(body: string): unknown {
   }
 }
 
+function inspectResponsesBody(body: string): Record<string, unknown> {
+  const diagnostics: Record<string, unknown> = { bodyLength: body.length };
+  try {
+    const parsed: unknown = JSON.parse(body);
+    if (parsed && typeof parsed === "object") {
+      const root = parsed as Record<string, unknown>;
+      diagnostics.bodyFormat = "json";
+      diagnostics.topLevelKeys = Object.keys(root).slice(0, 20);
+      diagnostics.outputItemCount = Array.isArray(root.output) ? root.output.length : null;
+      diagnostics.outputItemTypes = Array.isArray(root.output)
+        ? root.output.slice(0, 10).map((item) =>
+            item && typeof item === "object" && typeof (item as Record<string, unknown>).type === "string"
+              ? (item as Record<string, unknown>).type
+              : "unknown")
+        : [];
+      diagnostics.hasOutputText = typeof root.output_text === "string" && root.output_text.length > 0;
+    }
+    return diagnostics;
+  } catch {
+    const eventNames = new Set<string>();
+    const payloadTypes = new Set<string>();
+    let dataEventCount = 0;
+    for (const line of body.split(/\r?\n/)) {
+      if (line.startsWith("event:")) eventNames.add(line.slice(6).trim());
+      if (!line.startsWith("data:")) continue;
+      const data = line.slice(5).trimStart();
+      if (!data || data === "[DONE]") continue;
+      dataEventCount += 1;
+      try {
+        const payload: unknown = JSON.parse(data);
+        if (payload && typeof payload === "object") {
+          const type = (payload as Record<string, unknown>).type;
+          if (typeof type === "string") payloadTypes.add(type);
+        }
+      } catch {
+        payloadTypes.add("non_json_data");
+      }
+    }
+    diagnostics.bodyFormat = "event-stream-or-text";
+    diagnostics.eventNames = [...eventNames].slice(0, 20);
+    diagnostics.payloadTypes = [...payloadTypes].slice(0, 20);
+    diagnostics.dataEventCount = dataEventCount;
+    return diagnostics;
+  }
+}
+
 export async function requestAiCompletion(
   message: string,
   config: AiClientConfig,
@@ -203,12 +249,28 @@ export async function requestAiCompletion(
       );
     }
 
-    try {
-      return parseAiContent(extractResponsesBodyText(responseBody));
-    } catch {
-      console.warn("AI provider Responses payload did not contain the expected JSON text.", {
+    const extractedText = extractResponsesBodyText(responseBody);
+    if (typeof extractedText !== "string" || !extractedText.trim()) {
+      console.warn("AI provider response contained no extractable text.", {
         status: response.status,
         requestId: response.headers.get("x-request-id") ?? undefined,
+        contentType: response.headers.get("content-type") ?? undefined,
+        ...inspectResponsesBody(responseBody),
+      });
+      throw Object.assign(
+        new Error("AI provider returned an empty response. Please try again later."),
+        { status: 502 },
+      );
+    }
+
+    try {
+      return parseAiContent(extractedText);
+    } catch (error) {
+      console.warn("AI provider returned text that did not match the required JSON schema.", {
+        status: response.status,
+        requestId: response.headers.get("x-request-id") ?? undefined,
+        validationError: error instanceof Error ? error.message : "Unknown validation error",
+        ...inspectResponsesBody(responseBody),
       });
       throw Object.assign(
         new Error("AI provider returned an invalid response. Please try again later."),
