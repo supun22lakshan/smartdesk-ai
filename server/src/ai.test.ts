@@ -133,6 +133,34 @@ test("sends one authenticated streaming Responses API request and parses its SSE
   });
 });
 
+test("extracts completed output text when a stream has no usable delta text", async () => {
+  const output = JSON.stringify({
+    category: "Support",
+    response: "Please share your order reference.",
+  });
+  const body = [
+    "event: response.output_text.done",
+    `data: ${JSON.stringify({ type: "response.output_text.done", text: output })}`,
+    "",
+    "event: response.completed",
+    `data: ${JSON.stringify({ type: "response.completed", response: { status: "completed", output: [] } })}`,
+    "",
+    "",
+  ].join("\\n");
+
+  const result = await requestAiCompletion("Where is my order?", config, async () =>
+    new Response(body, {
+      status: 200,
+      headers: { "Content-Type": "text/event-stream" },
+    }),
+  );
+
+  assert.deepEqual(result, {
+    category: "Support",
+    response: "Please share your order reference.",
+  });
+});
+
 test("does not call the provider when credentials are missing", async () => {
   let calls = 0;
   await assert.rejects(
