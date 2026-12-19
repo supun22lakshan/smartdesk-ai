@@ -286,3 +286,43 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 @media(max-width:440px){
   .customer-topbar .customer-admin-link{font-size:9px}
 }
+
+
+/* Clear, visible inquiry source filters */
+.source-filter-panel{
+  margin:13px 0 10px;padding:15px;border:1px solid #dfe9e2;border-radius:13px;
+  background:linear-gradient(135deg,#f8fbf9 0%,#fff 72%);box-shadow:0 5px 18px rgba(28,55,45,.035)
+}
+.source-filter-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:12px}
+.source-filter-heading>div{display:grid;gap:5px}
+.source-filter-heading .card-kicker{font-size:8px}
+.source-filter-heading b{color:#29483d;font:800 12px Manrope}
+.source-filter-heading>small{color:#94a198;font-size:8px}
+.source-filter-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.source-filter-button{
+  display:flex;align-items:center;gap:10px;min-width:0;min-height:64px;padding:10px 12px;
+  border:1px solid #e1e9e4;border-radius:10px;background:#fff;color:#64776d;text-align:left;
+  cursor:pointer;transition:border-color .18s,background .18s,box-shadow .18s,transform .18s
+}
+.source-filter-button:hover{border-color:#a9cdb8;background:#f5faf6;transform:translateY(-1px)}
+.source-filter-button.active{border:1.5px solid #16836a;background:#eaf6ef;color:#155c4c;box-shadow:0 0 0 3px rgba(22,131,106,.09)}
+.source-filter-icon{display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border-radius:9px;font-size:16px;font-weight:900}
+.all-filter-icon{background:#edf2ef;color:#526c60}
+.ai-filter-icon{background:#e1f3e8;color:#168451}
+.standard-filter-icon{background:#f7eee4;color:#a77b4e}
+.source-filter-copy{display:grid;gap:3px;min-width:0;flex:1}
+.source-filter-copy b{color:#355348;font-size:10px;font-weight:850;white-space:nowrap}
+.source-filter-copy small{color:#8b9a91;font-size:8px;white-space:nowrap}
+.source-filter-button>strong{display:grid;place-items:center;min-width:27px;height:25px;padding:0 7px;border-radius:20px;background:#f0f4f1;color:#526b5f;font:800 10px Manrope}
+.source-filter-button.active>strong{background:#ccebd8;color:#12664f}
+.source-filter-button:focus-visible{outline:3px solid rgba(22,131,106,.25);outline-offset:2px}
+@media(max-width:760px){
+  .source-filter-heading{align-items:flex-start;flex-direction:column;gap:5px}
+  .source-filter-tabs{grid-template-columns:1fr}
+  .source-filter-button{min-height:58px}
+  .source-filter-copy b{font-size:10px}
+}
+@media(max-width:440px){
+  .source-filter-panel{padding:12px}
+  .source-filter-button{padding:9px}
+}
