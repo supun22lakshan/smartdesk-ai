@@ -69,22 +69,30 @@ test("sends one authenticated streaming Responses API request and parses its SSE
   let calls = 0;
   let requestUrl = "";
   let requestInit: RequestInit | undefined;
+  const output = JSON.stringify({
+    category: "Support",
+    response: "Please share your order reference.",
+  });
+  const midpoint = Math.floor(output.length / 2);
+  const events = [output.slice(0, midpoint), output.slice(midpoint)].map((delta) =>
+    [
+      "event: response.output_text.delta",
+      `data: ${JSON.stringify({ type: "response.output_text.delta", delta })}`,
+      "",
+    ].join("\n"),
+  );
 
   const result = await requestAiCompletion("Where is my order?", config, async (input, init) => {
     calls += 1;
     requestUrl = String(input);
     requestInit = init;
     return new Response([
-      'event: response.output_text.delta',
-      'data: {"type":"response.output_text.delta","delta":"{\\\"category\\\":\\\"Support\\\",\\\"response\\\":\\\"Please share your order "}',
-      '',
-      'event: response.output_text.delta',
-      'data: {"type":"response.output_text.delta","delta":"reference.\\\"}"}',
-      '',
-      'event: response.completed',
-      'data: {"type":"response.completed","response":{"status":"completed","output":[]}}',
-      '',
-    ].join("\\n"), {
+      ...events,
+      "event: response.completed",
+      `data: ${JSON.stringify({ type: "response.completed", response: { status: "completed", output: [] } })}`,
+      "",
+      "",
+    ].join("\n"), {
       status: 200,
       headers: { "Content-Type": "text/event-stream" },
     });
